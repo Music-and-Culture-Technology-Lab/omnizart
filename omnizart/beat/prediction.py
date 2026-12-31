@@ -85,7 +85,7 @@ def predict(feature, model, timesteps=1000, batch_size=64):
 
     batch_pred = []
     for idx, batch in enumerate(batches):
-        print(f"{idx+1}/{len(batches)}", end="\r")
+        print(f"{idx + 1}/{len(batches)}", end="\r")
         batch_pred.append(model.predict(batch))
 
     logger.debug("Merging batch prediction")

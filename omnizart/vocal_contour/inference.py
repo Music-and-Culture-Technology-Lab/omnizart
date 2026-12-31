@@ -19,7 +19,7 @@ def inference(feature, model, timestep=128, batch_size=10, feature_num=384):
     total_batches = int(np.ceil(total_samples / batch_size))
     last_batch_idx = len(feature) - pad_len
     for bidx in range(total_batches):
-        print(f"batch: {bidx+1}/{total_batches}", end="\r")
+        print(f"batch: {bidx + 1}/{total_batches}", end="\r")
 
         # Collect batch feature
         start_idx = bidx * batch_size

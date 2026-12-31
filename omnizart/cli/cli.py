@@ -19,7 +19,9 @@ LAZY_COMMANDS = {
     "drum": ("omnizart.cli.drum", "drum", "Transcribe drum percussions."),
     "chord": ("omnizart.cli.chord", "chord", "Transcribe chord progression"),
     "vocal": ("omnizart.cli.vocal", "vocal", "Transcribe vocal notes in the audio."),
-    "vocal-contour": ("omnizart.cli.vocal_contour", "vocal_contour", "Transcribe vocal melody (frame-based) in the audio."),
+    "vocal-contour": (
+        "omnizart.cli.vocal_contour", "vocal_contour", "Transcribe vocal melody (frame-based) in the audio."
+    ),
     "beat": ("omnizart.cli.beat", "beat", "Beat tracking on symbolic domain."),
     "patch-cnn": ("omnizart.cli.patch_cnn", "patch_cnn", "Trancribes vocal melody (frame-based) in the audio."),
     "transcribe": ("omnizart.cli.transcribe", "transcribe", "Transcribe a single audio."),

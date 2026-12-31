@@ -45,7 +45,7 @@ def predict(feature, model, ctx_len=9, batch_size=16):
     batches, pad_size = create_batches(feature, ctx_len=ctx_len, batch_size=batch_size)
     batch_pred = []
     for idx, batch in enumerate(batches):
-        print(f"Progress: {idx+1}/{len(batches)}", end="\r")
+        print(f"Progress: {idx + 1}/{len(batches)}", end="\r")
         batch_pred.append(model.predict(batch))
     pred = merge_batches(np.array(batch_pred))
     return pred[ctx_len:-pad_size - ctx_len]

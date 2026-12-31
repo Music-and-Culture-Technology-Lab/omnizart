@@ -179,7 +179,7 @@ def predict(feature, model, batch_size=4, step_size=64):
     batches = create_batches(feature, timesteps, b_size=batch_size, step_size=step_size)
     batch_pred = []
     for idx, batch in enumerate(batches):
-        print(f"{idx+1}/{len(batches)}", end='\r')
+        print(f"{idx + 1}/{len(batches)}", end='\r')
         pred = model.predict(np.array(batch))
         # batch_pred.append(pred)
         batch_pred.append(expit(pred))

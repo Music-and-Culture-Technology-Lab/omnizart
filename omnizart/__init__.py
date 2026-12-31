@@ -8,7 +8,7 @@ for name in ['MutableSequence', 'Iterable', 'Mapping', 'Sequence', 'Callable', '
         setattr(collections, name, getattr(collections.abc, name))
 
 # Patch numpy for backward compatibility with old libraries under NumPy 2.0+
-import numpy as np
+import numpy as np  # noqa: E402
 for name, target in [('float', float), ('int', int), ('bool', bool), ('complex', complex)]:
     if not hasattr(np, name):
         setattr(np, name, target)
