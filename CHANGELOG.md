@@ -12,6 +12,9 @@
 ### Build & Dependencies
 - Added `scripts/build_vamp_plugin.sh` to rebuild the bundled Vamp plugin from its pinned upstream source, on macOS and Linux.
 - Raised the minimum PyYAML version to 6.0.1.
+- Removed Poetry. The package metadata now follows the standard `pyproject.toml` format, and development tools are installed with `pip install -e ".[dev,docs]"`.
+- Fixed the setuptools license deprecation warnings.
+- Fixed `make install` installing into the current environment instead of creating `.venv`.
 
 ---
 
