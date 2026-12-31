@@ -11,22 +11,23 @@ git clone https://github.com/Music-and-Culture-Technology-Lab/omnizart.git
 cd omnizart
 make install
 
-# For developers, you have to install Dev dependencies as well, since they will not be installed by default.
+# For developers, activate the environment and install the Dev dependencies as well, since they will not be
+# installed by default.
+source .venv/bin/activate
 make install-dev
 ```
 
 ## Package management
-Uses [poetry](https://python-poetry.org/) for package management, instead of writing `requirements.txt` and `setup.py` manually.
-We still provide the above two files for convenience. You can also generate them by executing ``make export``.
+The project is built with [setuptools](https://setuptools.pypa.io/). There is no lock file.
+* `pyproject.toml` holds the metadata, the optional `dev` and `docs` dependencies, and the tool settings.
+* `setup.py` holds the runtime dependencies, and installs the packages that pip can't build on its own (madmom and vamp).
+  Add new runtime dependencies to `install_requires` there.
 
-### ATTENTION! MUST SEE!
-There is a major difference between install with `poetry install` and `python setup.py install`. When using poetry for installation, which
-is the default approach when running `make insatll`, the site-pacakges and resource files are placed in the **current** folder.
-This is different from executing `python setup.py install`, which resource files are installed in where a normal package you download through `pip install` will be placed (e.g. ~/.local/lib/python3.6/site-packages) .
-
-And why things aren't placed in the normal path, but the command still can be executed? The answer is that poetry add an additional package path to your *PATH*  environment variable, and guess what is that path? Bingo! Your current path where you can execute `poetry install`! The difference has a major impact on running `omnizart download-checkpoints`. The default save path of checkpoints is to where omnizart being installed. That would be fine for end users, but not good news for developers though. That means after you git clone this project, and installed with `setup.py` approach, the **checkpoints are stored under ~/.local/.../site-packages/**, not your current development path. Therefore, it is strongly suggested that developers should use the default installation approach for a more comfortable developing experience^^.
-
-Feedback: what a big trap there is...
+### Where the checkpoints are stored
+`omnizart download-checkpoints` saves the checkpoints to where omnizart is installed by default.
+* `make install` does a normal install into `.venv`, so they are stored under `.venv/lib/.../site-packages/omnizart`.
+* `make install-dev` does an editable install (`pip install -e ".[dev,docs]"`) into the **current** environment, so they
+  are stored in your clone, and your code changes take effect without installing again. This is the one to use for development.
 
 
 ## Documentation
