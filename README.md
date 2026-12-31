@@ -67,6 +67,10 @@ omnizart download-checkpoints
 The current implementation for the drum model has unknown bugs, preventing loss convergence when training from scratch.
 Fortunately, you can still enjoy drum transcription with the provided checkpoints.
 
+## Using models from other people
+Only pass model folders you trust to `--model-path`. Settings files are loaded safely, but the
+TensorFlow model inside the folder can still run code on your machine when it is loaded.
+
 ## Platform notes
 **Apple Silicon (macOS arm64) is supported.** The bundled NNLS Chroma Vamp plugin used by
 `omnizart chord` now ships an arm64 slice next to the existing x86_64 one. Earlier releases

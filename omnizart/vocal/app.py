@@ -51,7 +51,10 @@ def _ensure_sherpa_spleeter_model():
     # Extract using tarfile
     logger.info("Extracting Spleeter ONNX models...")
     with tarfile.open(tar_path, "r:bz2") as tar_ref:
-        tar_ref.extractall(path=os.path.dirname(checkpoint_dir)) # Extracts into checkpoints/vocal/
+        # Extracts into checkpoints/vocal/. The 'data' filter refuses members that would be
+        # written outside of it. It is missing only in outdated patch releases of Python < 3.12.
+        filter_args = {"filter": "data"} if hasattr(tarfile, "data_filter") else {}
+        tar_ref.extractall(path=os.path.dirname(checkpoint_dir), **filter_args)
         
     if os.path.exists(tar_path):
         os.remove(tar_path)
