@@ -32,7 +32,14 @@ class DrumTranscription(BaseTranscription):
         super().__init__(DrumSettings)
         self.custom_objects = {"ConvSN2D": ConvSN2D}
 
-    def transcribe(self, input_audio, model_path=None, output="./"):
+    def transcribe(
+        self,
+        input_audio,
+        model_path=None,
+        output="./",
+        beat_tracker_num_threads=3,
+        beat_tracker_parallel_workers=3
+    ):
         """Transcribe drum in the audio.
 
         This function transcribes drum activations in the music. Currently the model
@@ -47,6 +54,12 @@ class DrumTranscription(BaseTranscription):
             Path to the trained model or the supported transcription mode.
         output: Path (optional)
             Path for writing out the transcribed MIDI file. Default to the current path.
+        beat_tracker_num_threads: int
+            Number of processes madmom uses inside each beat tracker. Must be at least 1.
+        beat_tracker_parallel_workers: int
+            Number of beat trackers to run in parallel. Set to 0 to run them one after another.
+            To avoid spawning any child process while tracking beats (e.g. when running inside
+            a daemonic process), also set ``beat_tracker_num_threads`` to 1.
 
         Returns
         -------
@@ -62,7 +75,11 @@ class DrumTranscription(BaseTranscription):
 
         # Extract feature according to model configuration
         logger.info("Extracting feature...")
-        patch_cqt_feature, mini_beat_arr = extract_patch_cqt(input_audio)
+        patch_cqt_feature, mini_beat_arr = extract_patch_cqt(
+            input_audio,
+            beat_tracker_num_threads=beat_tracker_num_threads,
+            beat_tracker_parallel_workers=beat_tracker_parallel_workers
+        )
 
         # Load model configurations
         logger.info("Loading model...")
