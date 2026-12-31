@@ -111,14 +111,35 @@ def load_audio_with_librosa(audio_path, sampling_rate=44100, mono=True):
     return librosa.load(audio_path, mono=mono, sr=sampling_rate)
 
 
+class _SettingsLoader(yaml.SafeLoader):
+    """Safe YAML loader that also reads python tuples, as plain lists.
+
+    Older versions of omnizart wrote tuples with the ``!!python/tuple`` tag into the
+    ``configurations.yaml`` of trained models. All other python tags are rejected.
+    """
+
+
+_SettingsLoader.add_constructor(
+    "tag:yaml.org,2002:python/tuple",
+    lambda loader, node: loader.construct_sequence(node, deep=True)
+)
+
+
 def load_yaml(yaml_path):
-    return yaml.load(open(yaml_path), Loader=yaml.Loader)
+    """Load a YAML file that may come from an untrusted source.
+
+    Only plain data is constructed. Raises ``yaml.constructor.ConstructorError`` if the
+    file contains tags that would create arbitrary python objects.
+    """
+    with open(yaml_path) as yaml_file:
+        return yaml.load(yaml_file, Loader=_SettingsLoader)
 
 
 def write_yaml(json_obj, output_path, dump=True):
     # If dump is false, then the json_obj should be yaml string already.
-    out_str = yaml.dump(json_obj) if dump else json_obj
-    open(output_path, "w").write(out_str)
+    out_str = yaml.safe_dump(json_obj) if dump else json_obj
+    with open(output_path, "w") as out:
+        out.write(out_str)
 
 
 def write_agg_f0_results(agg_f0, output_path):

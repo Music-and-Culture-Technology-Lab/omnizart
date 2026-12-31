@@ -83,7 +83,7 @@ def predict(patch_cqt_feature, model, mini_beat_per_seg, batch_size=32):
     batches, pad_size = create_batches(patch_cqt_feature, mini_beat_per_seg, b_size=batch_size)
     batch_pred = []
     for idx, batch in enumerate(batches):
-        print(f"{idx+1}/{len(batches)}", end="\r")
+        print(f"{idx + 1}/{len(batches)}", end="\r")
         batch_pred.append(model.predict(batch))
     pred = merge_batches(np.array(batch_pred))
     return pred[:-pad_size]   # Remove padding
