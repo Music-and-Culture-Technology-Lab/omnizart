@@ -46,20 +46,13 @@ test:
 # Other convenient utilities
 # --------------------------------------------------------------
 
-.PHONY: export
-export:
-	@echo "Exporting requirements.txt and setup.py"
-	@poetry export -f requirements.txt -o requirements.txt
-	@./scripts/create_setup.sh
-
 .PHONY: install
 install:
 	@./scripts/install.sh venv
 
 .PHONY: install-dev
 install-dev:
-	@poetry config virtualenvs.create false
-	@poetry install
+	@pip install -e ".[dev,docs]"
 	@./scripts/gdrive.sh https://drive.google.com/file/d/10i8z1zH60a2coKEst47lELdkvZUmgd1b/view?usp=sharing
 	@unzip resource.zip
 	@mv resource/* tests/resource
@@ -69,7 +62,6 @@ install-dev:
 .PHONY: clean
 clean:
 	@rm -rf .venv/
-	@rm -rf ~/.cache/pypoetry/
 
 
 .PHONY: build-docker

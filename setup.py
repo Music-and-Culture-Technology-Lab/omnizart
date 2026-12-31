@@ -1,4 +1,4 @@
-from setuptools import setup
+from setuptools import setup, __version__ as setuptools_version
 import sys
 import os
 import subprocess
@@ -111,99 +111,29 @@ def bootstrap_native_packages():
 if BUILDING_WITH_PIP:
     bootstrap_native_packages()
 
-packages = \
-['omnizart',
- 'omnizart.beat',
- 'omnizart.chord',
- 'omnizart.cli',
- 'omnizart.cli.beat',
- 'omnizart.cli.chord',
- 'omnizart.cli.drum',
- 'omnizart.cli.music',
- 'omnizart.cli.patch_cnn',
- 'omnizart.cli.vocal',
- 'omnizart.cli.vocal_contour',
- 'omnizart.constants',
- 'omnizart.constants.schema',
- 'omnizart.drum',
- 'omnizart.feature',
- 'omnizart.models',
- 'omnizart.music',
- 'omnizart.patch_cnn',
- 'omnizart.vocal',
- 'omnizart.vocal_contour']
-
-package_data = \
-{'': ['*'],
- 'omnizart': ['checkpoints/beat/beat_blstm/*',
-              'checkpoints/beat/beat_blstm/variables/*',
-              'checkpoints/chord/chord_v1/configurations.yaml',
-              'checkpoints/chord/chord_v1/saved_model.pb',
-              'checkpoints/chord/chord_v1/variables/*',
-              'checkpoints/drum/drum_keras/*',
-              'checkpoints/drum/drum_keras/variables/*',
-              'checkpoints/music/music_note_stream/*',
-              'checkpoints/music/music_note_stream/variables/*',
-              'checkpoints/music/music_piano-v2/*',
-              'checkpoints/music/music_piano-v2/variables/*',
-              'checkpoints/music/music_piano/*',
-              'checkpoints/music/music_piano/variables/*',
-              'checkpoints/music/music_pop/*',
-              'checkpoints/music/music_pop/variables/*',
-              'checkpoints/patch_cnn/patch_cnn_melody/*',
-              'checkpoints/patch_cnn/patch_cnn_melody/variables/*',
-              'checkpoints/vocal/vocal_contour/*',
-              'checkpoints/vocal/vocal_contour/variables/*',
-              'checkpoints/vocal/vocal_semi/*',
-              'checkpoints/vocal/vocal_semi/variables/*',
-              'defaults/*',
-              'resource/vamp/*']}
-
-install_requires = \
-['click>=7.1.2',
- 'jsonschema>=3.2.0',
- 'librosa>=0.8.0',
- 'madmom>=0.16.1',
- 'mir_eval>=0.6',
- 'pillow>=8.3.2',
- 'pretty_midi>=0.2.9',
- 'pyfluidsynth>=1.2.5',
- 'pyyaml>=6.0.1',
- 'sherpa-onnx>=1.10.0',
- 'soundfile>=0.12.1',
- 'tensorflow>=2.5.0; python_version < "3.14"',
- 'tf-nightly; python_version >= "3.14"',
- 'tf-keras; python_version >= "3.9" and python_version < "3.14"',
- 'tf-keras-nightly; python_version >= "3.14"',
- 'setuptools < 82',
- 'urllib3>=1.26.4',
- 'vamp>=1.1.0']
-
-extras_require = {}
-
-entry_points = \
-{'console_scripts': ['omnizart = omnizart.cli.cli:entry']}
-
-LONG_DESCRIPTION = open("README.md", "r", encoding="utf-8").read()
-
-setup_kwargs = {
-    'name': 'omnizart',
-    'version': '0.6.3',
-    'description': 'Omniscient Mozart, being able to transcribe everything in the music.',
-    'long_description': LONG_DESCRIPTION,
-    'author': 'BreezeWhite',
-    'author_email': 'miyashita2010@tuta.io',
-    'maintainer': None,
-    'maintainer_email': None,
-    'url': 'https://sites.google.com/view/mctl/home',
-    'packages': packages,
-    'package_data': package_data,
-    'install_requires': install_requires,
-    'extras_require': extras_require,
-    'entry_points': entry_points,
-    'python_requires': '>=3.8,<3.15',
-}
-
+# Everything that can be static lives in pyproject.toml. The dependencies are listed here because the ones that
+# bootstrap_native_packages() has just installed must be left out under pip (see the filter below): pip would not
+# notice that they are installed already, and would fail to build them again in isolation.
+install_requires = [
+    'click>=7.1.2',
+    'jsonschema>=3.2.0',
+    'librosa>=0.8.0',
+    'madmom>=0.16.1',
+    'mir_eval>=0.6',
+    'pillow>=8.3.2',
+    'pretty_midi>=0.2.9',
+    'pyfluidsynth>=1.2.5',
+    'pyyaml>=6.0.1',
+    'sherpa-onnx>=1.10.0',
+    'soundfile>=0.12.1',
+    'tensorflow>=2.5.0; python_version < "3.14"',
+    'tf-nightly; python_version >= "3.14"',
+    'tf-keras; python_version >= "3.9" and python_version < "3.14"',
+    'tf-keras-nightly; python_version >= "3.14"',
+    'setuptools < 82',
+    'urllib3>=1.26.4',
+    'vamp>=1.1.0',
+]
 
 # Filter install_requires to exclude packages we have already pre-installed in this setup run.
 # We verify if they are installed in the target environment using clean subprocess metadata queries on the target Python interpreter.
@@ -253,6 +183,11 @@ for req in install_requires:
     if not is_pre_installed:
         filtered_install_requires.append(req)
 
-setup_kwargs['install_requires'] = filtered_install_requires
+# `license = "MIT"` in pyproject.toml needs setuptools 77, which does not support Python 3.8. Once 3.8 is dropped,
+# move it there and require setuptools>=77.
+if int(setuptools_version.split(".")[0]) >= 77:
+    license_kwargs = {"license_expression": "MIT"}
+else:
+    license_kwargs = {"license": "MIT"}
 
-setup(**setup_kwargs)
+setup(install_requires=filtered_install_requires, **license_kwargs)

@@ -13,6 +13,9 @@
 - Added `scripts/build_vamp_plugin.sh` to rebuild the bundled Vamp plugin from its pinned upstream source, on macOS and Linux.
 - Raised the minimum PyYAML version to 6.0.1.
 - Updated the Replicate setup to the current Cog version. It now returns the MIDI file, and csv for chord and vocal-contour. The rendered audio is optional ([#103](https://github.com/Music-and-Culture-Technology-Lab/omnizart/pull/103), by @e7mac).
+- Removed Poetry. The package metadata now follows the standard `pyproject.toml` format, and development tools are installed with `pip install -e ".[dev,docs]"`.
+- Fixed the setuptools license deprecation warnings.
+- Fixed `make install` installing into the current environment instead of creating `.venv`.
 
 ---
 
