@@ -41,6 +41,18 @@ docker pull mctlab/omnizart:latest
 docker run -it mctlab/omnizart:latest bash
 ```
 
+## uv (install from source)
+Requires Python 3.8 to 3.14. There are no TensorFlow builds for Python 3.15 yet.
+``` bash
+git clone https://github.com/Music-and-Culture-Technology-Lab/omnizart
+cd omnizart
+uv venv --python 3.14
+source .venv/bin/activate
+# '-e' is much faster once the checkpoints are downloaded: without it, every install packs them into a wheel
+uv pip install -e .
+omnizart download-checkpoints
+```
+
 ## Conda (install from source)
 ``` bash
 git clone https://github.com/Music-and-Culture-Technology-Lab/omnizart
