@@ -5,7 +5,8 @@ from concurrent.futures import ProcessPoolExecutor
 
 import scipy
 import numpy as np
-# Monkeypatch madmom DBNDownBeatTrackingProcessor to fix NumPy 2.0 inhomogeneous shape issue without modifying the virtual env
+# Monkeypatch madmom DBNDownBeatTrackingProcessor to fix NumPy 2.0 inhomogeneous shape issue
+# without modifying the virtual env
 try:
     import madmom.features.downbeats
     import itertools as it
@@ -25,8 +26,9 @@ try:
         if not activations.any():
             return np.empty((0, 2))
         # (parallel) decoding of the activations with HMM
-        results = list(self.map(madmom.features.downbeats._process_dbn, zip(self.hmms,
-                                                   it.repeat(activations))))
+        results = list(self.map(
+            madmom.features.downbeats._process_dbn, zip(self.hmms, it.repeat(activations))
+        ))
         # choose the best HMM (highest log probability) - FIXED to avoid np.asarray inhomogeneous error
         best = np.argmax([r[1] for r in results])
         # the best path through the state space

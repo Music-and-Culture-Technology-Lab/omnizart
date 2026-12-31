@@ -249,7 +249,7 @@ def _parallel_feature_extraction(data_pair, out_path, num_threads=4):
         f_name = os.path.dirname(data_pair[feat_idx][0])
 
         # logger.info("Progress: %d/%d - %s", idx + 1, len(data_pair), f_name)
-        print(f"Progress: {idx+1}/{len(data_pair)} - {f_name}", end="\r")
+        print(f"Progress: {idx + 1}/{len(data_pair)} - {f_name}", end="\r")
         out_hdf = jpath(out_path, f"{os.path.basename(f_name)}.hdf")
         _write_feature(feature, out_path=out_hdf)
 
