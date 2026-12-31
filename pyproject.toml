@@ -78,5 +78,10 @@ line-length = 120
 target-version = ['py36']
 
 [build-system]
-requires = ["setuptools>=61.0.0", "wheel"]
+requires = ["setuptools>=61.0.0,<82", "wheel"]
 build-backend = "setuptools.build_meta"
+
+# Build requirements that these packages need but do not declare themselves.
+[tool.uv.extra-build-dependencies]
+madmom = ["setuptools<82", "Cython>=0.29.32", "numpy"]
+vamp = ["setuptools<82", "numpy"]
