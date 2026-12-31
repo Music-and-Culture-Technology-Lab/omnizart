@@ -1,7 +1,5 @@
 import os
 import glob
-import shutil
-import subprocess
 import tarfile
 import urllib.request
 from os.path import join as jpath
@@ -13,9 +11,9 @@ import numpy as np
 import tensorflow as tf
 
 from omnizart import MODULE_PATH
-from omnizart.io import load_audio, write_yaml
+from omnizart.io import write_yaml
 from omnizart.utils import (
-    get_logger, resolve_dataset_type, parallel_generator, ensure_path_exists, LazyLoader, get_filename
+    get_logger, resolve_dataset_type, parallel_generator, ensure_path_exists, LazyLoader
 )
 from omnizart.constants import datasets as d_struct
 from omnizart.base import BaseTranscription, BaseDatasetLoader
@@ -36,26 +34,32 @@ def _ensure_sherpa_spleeter_model():
     checkpoint_dir = os.path.join(MODULE_PATH, "checkpoints", "vocal", "sherpa-onnx-spleeter-2stems-fp16")
     vocals_onnx = os.path.join(checkpoint_dir, "vocals.fp16.onnx")
     accompaniment_onnx = os.path.join(checkpoint_dir, "accompaniment.fp16.onnx")
-    
+
     if os.path.exists(vocals_onnx) and os.path.exists(accompaniment_onnx):
         return vocals_onnx, accompaniment_onnx
-        
+
     logger.info("Spleeter ONNX models not found. Downloading...")
     os.makedirs(checkpoint_dir, exist_ok=True)
-    tar_url = "https://github.com/k2-fsa/sherpa-onnx/releases/download/source-separation-models/sherpa-onnx-spleeter-2stems-fp16.tar.bz2"
+    tar_url = (
+        "https://github.com/k2-fsa/sherpa-onnx/releases/download/source-separation-models/"
+        "sherpa-onnx-spleeter-2stems-fp16.tar.bz2"
+    )
     tar_path = os.path.join(checkpoint_dir, "model.tar.bz2")
-    
+
     # Download the archive
     urllib.request.urlretrieve(tar_url, tar_path)
-    
+
     # Extract using tarfile
     logger.info("Extracting Spleeter ONNX models...")
     with tarfile.open(tar_path, "r:bz2") as tar_ref:
-        tar_ref.extractall(path=os.path.dirname(checkpoint_dir)) # Extracts into checkpoints/vocal/
-        
+        # Extracts into checkpoints/vocal/. The 'data' filter refuses members that would be
+        # written outside of it. It is missing only in outdated patch releases of Python < 3.12.
+        filter_args = {"filter": "data"} if hasattr(tarfile, "data_filter") else {}
+        tar_ref.extractall(path=os.path.dirname(checkpoint_dir), **filter_args)
+
     if os.path.exists(tar_path):
         os.remove(tar_path)
-        
+
     return vocals_onnx, accompaniment_onnx
 
 
@@ -74,10 +78,10 @@ def _vocal_separation_sherpa(input_audio):
     )
     config = sherpa_onnx.OfflineSourceSeparationConfig(model=model_config)
     separator = sherpa_onnx.OfflineSourceSeparation(config)
-    
+
     # Read audio using soundfile (compatible with float32)
     samples, sample_rate = sf.read(input_audio, dtype="float32")
-    
+
     # Ensure stereo audio representation (Spleeter model expects stereo shape (num_channels, num_samples))
     if len(samples.shape) == 1:
         samples = np.stack([samples, samples], axis=0)
@@ -86,10 +90,10 @@ def _vocal_separation_sherpa(input_audio):
         if samples.shape[0] > 2:
             samples = samples[:2, :]
     samples = np.ascontiguousarray(samples)
-        
+
     # Separate
     separated = separator.process(sample_rate, samples)
-    
+
     # Spleeter 2stems returns [vocals, accompaniment] in stems field
     vocals = separated.stems[0].data[0].T
 

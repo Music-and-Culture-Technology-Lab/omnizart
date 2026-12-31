@@ -33,7 +33,7 @@ def format_byte(size, digit=2):
     for idx, (bound, unit) in enumerate(SIZE_MAPPING):
         if size <= bound:
             bound, unit = SIZE_MAPPING[idx - 1]
-            return f"{size/bound:{rounding}}{unit}"
+            return f"{size / bound:{rounding}}{unit}"
     return str(size)
 
 
@@ -94,7 +94,7 @@ def download(url, file_length=None, save_path="./", save_name=None, cookie_file=
     with open(out_path, "wb") as out:
         start_t = time.time()
         while True:
-            percent = f"{(total_size/length*100):.2f}" if length > 0 else "?"
+            percent = f"{(total_size / length * 100):.2f}" if length > 0 else "?"
             print(f"Progress: {percent}%, {format_byte(total_size)}, "
                     f"{format_byte(avg_speed)}/s"+" "*6, end="\r")  # noqa: E127,E226
             data = resp.read(chunk_size)

@@ -203,7 +203,7 @@ def train_epochs(
         if model.stop_training:
             break
 
-        print(f"Epoch: {epoch_idx+1}/{epochs}")
+        print(f"Epoch: {epoch_idx + 1}/{epochs}")
 
         # Train batch begin
         execute_callbacks(callbacks, "on_train_batch_begin")

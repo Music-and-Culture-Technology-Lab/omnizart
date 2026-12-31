@@ -4,7 +4,13 @@
 ignore=bootstrap_data
 
 [MESSAGES CONTROL]
-disable=C0114,C0116,C0330,R0801
+# R0917 (too-many-positional-arguments) defaults to 5 regardless of max-args below.
+disable=C0114,C0116,C0330,R0801,R0917
+
+[TYPECHECK]
+# These load their members lazily or from C extensions, which pylint can't see
+# and reports as missing, e.g. "Module 'tensorflow' has no 'keras' member".
+ignored-modules=tensorflow,librosa,scipy.special
 
 [BASIC]
 good-names=i,j,k,it,_,e,t,r,c,db,h,ii,z,fs

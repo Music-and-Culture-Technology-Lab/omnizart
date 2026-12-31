@@ -2,11 +2,16 @@
 
 ## Unreleased
 
+### Security
+- Fixed code execution through a crafted `configurations.yaml` in a custom model folder ([#118](https://github.com/Music-and-Culture-Technology-Lab/omnizart/issues/118), reported by @r3vpwnx). YAML files are now loaded and written as plain data only. Only use model folders you trust: the TensorFlow model itself can still run code when loaded.
+- The vocal separation model archive is now extracted with the `data` filter, which refuses files that would be written outside the target folder.
+
 ### Bugs
 - Fixed chord transcription on Apple Silicon by adding an arm64 slice to the bundled NNLS Chroma Vamp plugin. The x86_64 and i386 slices are unchanged, so Intel machines are unaffected.
 
 ### Build & Dependencies
 - Added `scripts/build_vamp_plugin.sh` to rebuild the bundled Vamp plugin from its pinned upstream source, on macOS and Linux.
+- Raised the minimum PyYAML version to 6.0.1.
 
 ---
 
