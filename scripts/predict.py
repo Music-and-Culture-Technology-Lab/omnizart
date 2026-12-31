@@ -57,9 +57,6 @@ class Runner(BaseRunner):
         render_audio: bool = Input(default=False, description="Whether to also render the transcription to mp3"),
     ) -> Output:
         """Transcribe the given music"""
-        audio_path = str(audio)
-        assert audio_path.endswith((".mp3", ".wav")), "Please upload mp3 or wav file."
-
         model = ""
         if mode.startswith("music"):
             mode, model = mode.split("-", 1)
@@ -68,10 +65,11 @@ class Runner(BaseRunner):
         out_dir = tempfile.mkdtemp()
         output = Output()
         with tempfile.TemporaryDirectory() as temp_dir:
-            wav_file_path = audio_path
-            if audio_path.endswith(".mp3"):
+            wav_file_path = str(audio)
+            if not wav_file_path.endswith(".wav"):
+                # Don't rely on the extension: files given as data URI may have another one or none, even if it is wav.
                 wav_file_path = os.path.join(temp_dir, "input.wav")
-                subprocess.run(["ffmpeg", "-y", "-i", audio_path, wav_file_path], check=True)
+                subprocess.run(["ffmpeg", "-y", "-i", str(audio), wav_file_path], check=True)
 
             midi_path = os.path.join(temp_dir, "out.mid")
             result = self.app[mode].transcribe(wav_file_path, model_path=self.model_path[model], output=midi_path)
