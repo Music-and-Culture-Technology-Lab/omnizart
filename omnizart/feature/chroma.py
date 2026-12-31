@@ -87,6 +87,8 @@ def extract_chroma(
         raise RuntimeError(
             f"Could not load the NNLS Chroma Vamp plugin from {os.environ.get('VAMP_PATH', '<unset>')}. "
             f"The bundled binary may not provide a build for this machine ({platform.system()} "
-            f"{platform.machine()}). Rebuild it by running scripts/build_vamp_plugin.sh."
+            f"{platform.machine()}). To rebuild it, clone the Omnizart repository, run "
+            "scripts/build_vamp_plugin.sh, and install Omnizart from that clone: "
+            "https://github.com/Music-and-Culture-Technology-Lab/omnizart/blob/main/scripts/build_vamp_plugin.sh"
         ) from exc
     return step_size.to_float(), chroma
