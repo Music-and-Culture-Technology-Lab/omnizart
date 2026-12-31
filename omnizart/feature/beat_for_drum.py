@@ -24,10 +24,18 @@ class MadmomBeatTracking:
 
     Three different beat tracking methods are used together for producing a more
     stable beat tracking result.
+
+    Parameters
+    ----------
+    num_threads: int
+        Number of processes madmom uses inside each beat tracker. Must be at least 1.
+    parallel_workers: int
+        Number of beat trackers to run in parallel. Set to 0 to run them one after another.
+        No child process is spawned only when this is 0 and ``num_threads`` is 1.
     """
     def __init__(self, num_threads=3, parallel_workers=3):
         self.num_threads = num_threads
-        self.parallel_workers=parallel_workers
+        self.parallel_workers = parallel_workers
 
     def _get_dbn_down_beat(self, audio_data_in1, min_bpm_in=50, max_bpm_in=230):
         proccesor = DBNDownBeatTrackingProcessor(
@@ -108,6 +116,10 @@ def extract_beat_with_madmom(audio_path, sampling_rate=44100, parallel_workers=3
         Path to the target audio
     sampling_rate: int
         Desired sampling to be resampled.
+    parallel_workers: int
+        See `MadmomBeatTracking`.
+    num_threads: int
+        See `MadmomBeatTracking`.
 
     Returns
     -------
@@ -161,11 +173,13 @@ def extract_mini_beat_from_beat_arr(beat_arr, audio_len_sec, mini_beat_div_n=32)
     return mini_beat_pos_t
 
 
-def extract_mini_beat_from_audio_path(audio_path, sampling_rate=44100, mini_beat_div_n=32, parallel_workers=3, num_threads=3):
+def extract_mini_beat_from_audio_path(
+    audio_path, sampling_rate=44100, mini_beat_div_n=32, parallel_workers=3, num_threads=3
+):
     """ Wrapper of extracting mini beats from audio path. """
     logger.debug("Extracting beat with madmom")
     beat_arr, audio_len_sec = extract_beat_with_madmom(
-        audio_path, 
+        audio_path,
         sampling_rate=sampling_rate,
         parallel_workers=parallel_workers,
         num_threads=num_threads
