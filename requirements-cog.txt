@@ -1,0 +1,25 @@
+# Used by cog.yaml only. Omnizart itself is not listed: it is imported from the source copied into the image.
+# Keep in sync with the dependencies in setup.py. madmom and vamp are installed in cog.yaml.
+
+# Cog picks the CUDA version from this exact pin. Supported versions:
+# https://github.com/replicate/cog/blob/main/pkg/config/tf_compatibility.json
+tensorflow==2.21.0
+tf-keras==2.21.0
+
+# Needed to build madmom and vamp. madmom also needs pkg_resources at runtime, removed in setuptools 82.
+Cython>=0.29.32
+setuptools<82
+wheel
+
+click>=7.1.2
+jsonschema>=3.2.0
+librosa>=0.8.0
+mir_eval>=0.6
+numpy
+pillow>=8.3.2
+pretty_midi>=0.2.9
+pyfluidsynth>=1.2.5
+pyyaml>=6.0.1
+sherpa-onnx>=1.10.0
+soundfile>=0.12.1
+urllib3>=1.26.4

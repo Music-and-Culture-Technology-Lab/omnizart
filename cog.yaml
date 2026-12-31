@@ -1,17 +1,16 @@
+# Reference: https://github.com/replicate/cog/blob/main/docs/yaml.md
 build:
   gpu: true
-  python_version: 3.8
+  python_version: "3.12"
   system_packages:
-    - libsndfile1-dev
-    - ffmpeg
-    - libfluidsynth3
-
-  python_packages:
-    - numpy==1.21.4
+    - "build-essential"
+    - "ffmpeg"
+    - "libfluidsynth3"
+    - "libsndfile1"
+  python_requirements: requirements-cog.txt
   run:
-    - pip install -U pip
-    - pip install --upgrade cython
-    - pip install pyfluidsynth
-    - pip install git+https://github.com/e7mac/omnizart.git
+    # These need Cython/numpy at build time but do not declare it, so they have to be built without isolation,
+    # after the packages in requirements-cog.txt.
+    - python -m pip install --break-system-packages --no-build-isolation "madmom>=0.16.1" "vamp>=1.1.0"
 
-predict: scripts/predict.py:Predictor
+run: "scripts/predict.py:Runner"
