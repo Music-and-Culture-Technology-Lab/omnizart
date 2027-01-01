@@ -179,8 +179,14 @@ def entry():
     "-o", "--output", default="./", help="Path for saving the downloaded dataset.", type=click.Path(writable=True)
 )
 def download_dataset(dataset, output):
-    """A quick command for downloading datasets."""
+    """A quick command for downloading datasets.
+
+    Ext-Su and CMedia are no longer available.
+    """
+    from urllib.error import URLError
+
     import omnizart.constants.datasets as dset
+    from omnizart.remote import DownloadError, GDFileAccessLimited
 
     struct = {
         "maestro": dset.MaestroStructure,
@@ -191,8 +197,17 @@ def download_dataset(dataset, output):
         "mir1k": dset.MIR1KStructure,
         "cmedia": dset.CMediaStructure,
     }[dataset.lower()]
+    if struct.url is None:
+        raise click.ClickException(f"The {dataset} dataset is no longer available.")
+
     click.echo(f"Downloading {dataset} dataset and save to {output}")
-    struct.download(save_path=output)
+    try:
+        struct.download(save_path=output)
+    except (DownloadError, GDFileAccessLimited, URLError) as exp:
+        click.secho(f"Warning: the {dataset} dataset can't be downloaded automatically.", fg="yellow", err=True)
+        click.echo("The link may be broken, or the source requires signing in or another verification.", err=True)
+        click.echo(f"Please download it manually from: {struct.page_url}", err=True)
+        raise click.ClickException(str(exp)) from exp
 
 
 def _is_interactive():

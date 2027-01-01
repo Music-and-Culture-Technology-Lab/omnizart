@@ -7,11 +7,12 @@ download *zipped* files from Google Drive.
 
 # pylint: disable=R0914,R0915,W0612
 import hashlib
+import html.parser
 import http.client
 import http.cookiejar
 import os
-import re
 import sys
+import tarfile
 import time
 import urllib.parse
 import urllib.request
@@ -67,6 +68,10 @@ def _download_once(url, out_path, file_length=None, cookie_file=None, sha256=Non
         cookie_jar.load(cookie_file)
         opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(cookie_jar))
         resp = opener.open(url, timeout=TIMEOUT)
+        if "text/html" in resp.getheader("Content-Type", ""):
+            # Google Drive answers with a web page instead of the file, e.g. when the download quota is exceeded.
+            resp.close()
+            raise GDFileAccessLimited("The resource is temporarily unavailable due to file being overly accessed")
 
     expected_size = int(resp.getheader("Content-Length", -1))
     length = expected_size
@@ -114,6 +119,36 @@ def _download_once(url, out_path, file_length=None, cookie_file=None, sha256=Non
             raise DownloadError(f"SHA-256 mismatch, expected {sha256} but got {actual}")
 
 
+def _extract(archive_path, save_path):
+    """Extract a zip or tar file, and return the path to its root folder, or None if it's not such a file."""
+    if zipfile.is_zipfile(archive_path):
+        with zipfile.ZipFile(archive_path) as zip_ref:
+            members = zip_ref.infolist()
+            for idx, member in enumerate(members):
+                sys.stdout.write("\033[2K\033[1G")
+                print(f"Progress: {(idx + 1) / len(members) * 100:.2f}% - {member.filename}", end="\r")
+                zip_ref.extract(member, path=save_path)
+            first_name = members[0].filename
+    elif tarfile.is_tarfile(archive_path):
+        # Refuses files outside the target folder. Not available in the early patch versions of Python 3.8 to 3.11.
+        filter_args = {"filter": "data"} if hasattr(tarfile, "data_filter") else {}
+        first_name = None
+        with tarfile.open(archive_path) as tar_ref:
+            # Listing all the members first means decompressing the whole file twice, thus no percentage here.
+            for member in tar_ref:
+                sys.stdout.write("\033[2K\033[1G")
+                print(f"Extracting: {member.name}", end="\r")
+                tar_ref.extract(member, path=save_path, **filter_args)
+                first_name = first_name or member.name
+    else:
+        return None
+    print("")
+
+    # All the files are assumed to be in a single root folder.
+    root_folder = os.path.normpath(first_name).split(os.sep)[0]
+    return os.path.abspath(os.path.join(save_path, root_folder))
+
+
 def download(
     url, file_length=None, save_path="./", save_name=None, cookie_file=None, unzip=False, sha256=None, max_attempts=3
 ):
@@ -142,7 +177,7 @@ def download(
     cookie_file: Path
         Path to the cookie file. Suitable for stateful download (e.g. Google Drive).
     unzip: bool
-        Whether to unzip (decompress) the downloaded file (assumed zipped). Will not delete
+        Whether to extract the downloaded file (zip or tar, e.g. ``.tar.gz``). Will not delete
         the original downloaded file.
     sha256: str
         Expected SHA-256 value of the file. If not given, only the file size is verified,
@@ -180,28 +215,40 @@ def download(
             if os.path.exists(part_path):
                 os.remove(part_path)
 
-    unzip_done = True
-    if unzip:
-        print("Extracting files...")
-        try:
-            with zipfile.ZipFile(out_path) as zip_ref:
-                members = zip_ref.infolist()
-                for idx, member in enumerate(members):
-                    percent_finished = (idx + 1) / len(members) * 100
-                    sys.stdout.write("\033[2K\033[1G")
-                    print(f"Progress: {percent_finished:.2f}% - {member.filename}", end="\r")
-                    zip_ref.extract(member, path=save_path)
-                print("")
+    if not unzip:
+        return os.path.abspath(out_path), True
 
-                # Assert the first item name is the root folder's name.
-                extracted_name = zip_ref.namelist()[0]
-                assert extracted_name.endswith("/") or extracted_name.endswith("\\")
-            return os.path.abspath(os.path.join(save_path, extracted_name)), unzip_done
-        except zipfile.BadZipFile:
-            print("File is not a zip file, do nothing...")
-            unzip_done = False
+    print("Extracting files...")
+    extracted_path = _extract(out_path, save_path)
+    if extracted_path is None:
+        print("File is not a zip or tar file, do nothing...")
+        return os.path.abspath(out_path), False
+    return extracted_path, True
 
-    return os.path.abspath(out_path), unzip_done
+
+class _ConfirmFormParser(html.parser.HTMLParser):
+    """Collect the address and the hidden fields of the download form on Google Drive's warning page."""
+
+    def __init__(self):
+        super().__init__()
+        self.action = None
+        self.fields = {}
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        if tag == "form" and attrs.get("id") == "download-form":
+            self.action = attrs.get("action")
+        elif tag == "input" and attrs.get("type") == "hidden" and self.action is not None:
+            self.fields[attrs.get("name")] = attrs.get("value")
+
+
+def _parse_confirmed_url(page):
+    """Get the url behind the "Download anyway" button, or None if the page has no such button."""
+    parser = _ConfirmFormParser()
+    parser.feed(page)
+    if parser.action is None:
+        return None
+    return f"{parser.action}?{urllib.parse.urlencode(parser.fields)}"
 
 
 def download_large_file_from_google_drive(url, file_length=None, save_path="./", save_name=None, unzip=False):
@@ -224,7 +271,7 @@ def download_large_file_from_google_drive(url, file_length=None, save_path="./",
         Explicitly specify the file name to be stored. If not given, default to parse the
         name from the given url.
     unzip: bool
-        Whether to unzip (decompress) the downloaded file (assumed zipped). Will not delete
+        Whether to extract the downloaded file (zip or tar, e.g. ``.tar.gz``). Will not delete
         the original downloaded file.
 
     Returns
@@ -243,16 +290,17 @@ def download_large_file_from_google_drive(url, file_length=None, save_path="./",
 
     cookie_jar = http.cookiejar.MozillaCookieJar()
     opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(cookie_jar))
-    resp = opener.open(url, timeout=TIMEOUT)
+    with opener.open(url, timeout=TIMEOUT) as resp:
+        if "text/html" not in resp.getheader("Content-Type", ""):
+            # Actually a small file, without download confirmation.
+            return download(url, file_length=file_length, save_path=save_path, save_name=save_name, unzip=unzip)
+        page = resp.read().decode("UTF-8")
     cookie_jar.save("./.cookie")
-    cookie = resp.getheader("Set-Cookie")
-    resp_byte_list = resp.readlines()
-    page = b"".join(resp_byte_list)
-    if cookie is None and b"Virus scan warning" not in page:
-        # Actually a small file, without download confirmation.
-        return download(url, file_length=file_length, save_path=save_path, save_name=save_name, unzip=unzip)
 
-    page = page.decode("UTF-8")
+    confirmed_url = _parse_confirmed_url(page)
+    if confirmed_url is None:
+        raise GDFileAccessLimited("The resource is temporarily unavailable due to file being overly accessed")
+
     if file_length is None:
         # Parse the file size from the returned page content.
         hack_idx_start = page.find("(") + 1
@@ -267,17 +315,11 @@ def download_large_file_from_google_drive(url, file_length=None, save_path="./",
                 file_length = float(file_size[:idx]) * val
                 break
 
-    try:
-        if cookie:
-            cols = cookie.split("; ")
-            warn_col = [col for col in cols if "download_warning" in col][0]
-            confirm_id = warn_col.split("=")[1]
-        else:
-            confirm_id = re.findall("confirm=([0-9a-zA-Z]+)", page)[0]
-    except IndexError:
-        raise GDFileAccessLimited("The resource is temporarily unavailable due to file being overly accessed")
-
-    url = f"{url}&confirm={confirm_id}"
     return download(
-        url, file_length=file_length, save_path=save_path, save_name=save_name, cookie_file="./.cookie", unzip=unzip
+        confirmed_url,
+        file_length=file_length,
+        save_path=save_path,
+        save_name=save_name,
+        cookie_file="./.cookie",
+        unzip=unzip,
     )
