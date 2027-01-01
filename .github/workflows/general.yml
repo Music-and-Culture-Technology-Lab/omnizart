@@ -42,7 +42,7 @@ jobs:
           sudo apt-get install -y libsndfile1 ffmpeg portaudio19-dev
           ./scripts/install.sh
           omnizart download-checkpoints --output-path ./
-          pip install flake8 pylint pytest pytest-cov pytest-mock
+          pip install ruff pylint pytest pytest-cov pytest-mock
 
       - name: Check with linters
         run: |
