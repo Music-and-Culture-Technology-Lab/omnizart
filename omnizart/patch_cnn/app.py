@@ -133,7 +133,7 @@ class PatchCNNTranscription(BaseTranscription):
 
         struct = d_struct.MIR1KStructure
 
-        ## Below are examples of dealing with multiple supported datasets.  # noqa: E266
+        ## Below are examples of dealing with multiple supported datasets.
         # dataset_type = resolve_dataset_type(
         #     dataset_path,
         #     keywords={"maps": "maps", "musicnet": "musicnet", "maestro": "maestro", "rhythm": "pop", "pop": "pop"}

@@ -76,7 +76,7 @@ def extract_feature(labels, t_unit=0.01):
     # Extract IOI feature
     onset_idx_set = sorted(list(onset_idx_set))
     for idx, val in enumerate(onset_idx_set[1:], 1):
-        sec_diff = (onset_idx_set[idx] - onset_idx_set[idx-1]) * t_unit  # noqa: E226
+        sec_diff = (onset_idx_set[idx] - onset_idx_set[idx-1]) * t_unit
         inter_onset_interval[val] = sec_diff
     inter_onset_interval = np.expand_dims(inter_onset_interval, 1)
 

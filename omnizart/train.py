@@ -199,7 +199,7 @@ def train_epochs(
     execute_callbacks(callbacks, "on_train_begin")
     for epoch_idx in range(epochs):
         # Epoch begin
-        execute_callbacks(callbacks, "on_epoch_begin", epoch=epoch_idx+1)  # noqa: E226
+        execute_callbacks(callbacks, "on_epoch_begin", epoch=epoch_idx+1)
         if model.stop_training:
             break
 
@@ -226,7 +226,7 @@ def train_epochs(
             history["validate"].append(val_results)
 
         # Epoch end
-        execute_callbacks(callbacks, "on_epoch_end", epoch=epoch_idx+1, history=history)  # noqa: E226
+        execute_callbacks(callbacks, "on_epoch_end", epoch=epoch_idx+1, history=history)
 
     execute_callbacks(callbacks, "on_train_end")
     return history

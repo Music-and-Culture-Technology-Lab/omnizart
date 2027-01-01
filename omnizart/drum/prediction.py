@@ -43,7 +43,7 @@ def create_batches(feature, mini_beat_per_seg, b_size=6):
     total_batches = int(np.ceil(len(hop_list) / b_size))
     batch_feature = []
     for idx in range(total_batches):
-        batch_feature.append(hop_list[idx * b_size:(idx+1) * b_size])  # noqa: E226
+        batch_feature.append(hop_list[idx * b_size:(idx+1) * b_size])
 
     zero_feat = np.zeros_like(hop_list[0])
     pad_size = b_size - len(batch_feature[-1])
@@ -64,10 +64,10 @@ def merge_batches(batch_pred):
     logger.debug("Batch prediction shape: %s", batch_pred.shape)
     batch_pred = np.transpose(batch_pred, axes=[0, 1, 3, 2, 4])
     batches, b_size, mini_beat_per_seg, out_classes = batch_pred.shape[:4]
-    pred = np.zeros((batches*b_size + mini_beat_per_seg - 1, out_classes))  # noqa: E226
+    pred = np.zeros((batches*b_size + mini_beat_per_seg - 1, out_classes))
     for b_idx, batch in enumerate(batch_pred):
         for s_idx, step in enumerate(batch):
-            start_idx = b_idx*b_size + s_idx  # noqa: E226
+            start_idx = b_idx*b_size + s_idx
             end_idx = start_idx + mini_beat_per_seg
             pred[start_idx:end_idx] += step.squeeze()
 

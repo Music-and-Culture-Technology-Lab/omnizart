@@ -16,7 +16,7 @@ def _conv(seq, window):
     for val in seq[:half_len]:
         container.append(val)
     for idx in range(half_len, end_idx):
-        container.append(np.dot(seq[idx-half_len:idx+half_len+1], window) / total)  # noqa: E226
+        container.append(np.dot(seq[idx-half_len:idx+half_len+1], window) / total)
     for val in seq[-half_len:]:
         container.append(val)
     return np.array(container)

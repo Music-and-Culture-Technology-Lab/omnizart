@@ -320,7 +320,7 @@ class VocalTranscription(BaseTranscription):
         train_feat_files, val_feat_files = get_train_val_feat_file_list(feature_folder, split=split)
 
         output_types = (tf.float32, tf.float32)
-        output_shapes = ((settings.training.context_length*2 + 1, 174, 9), (19, 6))  # noqa: E226
+        output_shapes = ((settings.training.context_length*2 + 1, 174, 9), (19, 6))
         train_dataset = VocalDatasetLoader(
                 ctx_len=settings.training.context_length,
                 feature_files=train_feat_files,
@@ -471,7 +471,7 @@ def _parallel_feature_extraction(
     for idx, ((feature, label), audio_idx) in iters:
         audio = data_pair[audio_idx][0]
         logger.info("Progress: %s/%s - %s", idx + 1, len(data_pair), audio)
-        # print(f"Progress: {idx+1}/{len(data_pair)} - {audio}" + " "*6, end="\r")  # noqa: E226
+        # print(f"Progress: {idx+1}/{len(data_pair)} - {audio}" + " "*6, end="\r")
 
         # Trim to the same length
         max_len = min(len(feature), len(label))

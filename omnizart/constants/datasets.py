@@ -563,7 +563,7 @@ class MIR1KStructure(BaseStructure):
                 continue
 
             start_t = 0.01 * chi + 0.02  # The first frame starts from 20ms.
-            end_t = 0.01 * change_idx[idx+1] + 0.02  # noqa: E226
+            end_t = 0.01 * change_idx[idx+1] + 0.02
             if end_t - start_t < 0.05:
                 # Minimum duration should over 50ms.
                 continue

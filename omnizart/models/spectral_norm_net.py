@@ -201,7 +201,7 @@ def cnn_attention(x, channels, scope='attention'):
         out = conv_sa(out, channels, kernel=(1, 1), strides=(1, 1), scope='out_attn_conv')
 
         gamma = tf.compat.v1.get_variable("gamma", [1], initializer=tf.constant_initializer(0.0))
-        x_att = gamma*out + x  # noqa: E226
+        x_att = gamma*out + x
         x_gma = gamma * out
 
         return x_att, x_gma
@@ -340,16 +340,16 @@ def drum_model(out_classes, mini_beat_per_seg, res_block_num=3, channels=64, spe
         flat_out = tf.reshape(out_2, shape=[-1, tf.math.reduce_prod(shape_list(out_2)[1:])])
         dense_1 = tf.keras.layers.Dense(2**10, activation='elu', name='mdl_nn_mlp_o1')(flat_out)
         dense_2 = tf.keras.layers.Dense(2**10, activation='elu', name='mdl_nn_mlp_o2')(dense_1)
-        mix_1 = dense_1 + dense_2*0.25  # noqa: E226
+        mix_1 = dense_1 + dense_2*0.25
 
         dense_3 = tf.keras.layers.Dense(2**10, activation='elu', name='mdl_nn_mlp_o3')(mix_1)
-        mix_2 = dense_3 + mix_1*0.25  # noqa: E226
+        mix_2 = dense_3 + mix_1*0.25
 
         dense_4 = tf.keras.layers.Dense(2**10, activation='elu', name='mdl_nn_mlp_of2')(mix_2)
         dense_5 = tf.keras.layers.Dense(out_classes * mini_beat_per_seg, activation='tanh',
                                         name='mdl_nn_mlp_of3')(dense_4)
 
-        out = dense_5*70 + 50  # noqa: E226
+        out = dense_5*70 + 50
         out = tf.reshape(out, shape=[-1, out_classes, mini_beat_per_seg])
 
         return tf.keras.Model(inputs=inp_wrap, outputs=out)

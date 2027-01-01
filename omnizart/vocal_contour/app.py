@@ -296,7 +296,7 @@ def _parallel_feature_extraction(data_pair, out_path, label_extractor, feat_sett
     for idx, ((feature, label), audio_idx) in iters:
         audio = data_pair[audio_idx][0]
 
-        print(f"Progress: {idx + 1}/{len(data_pair)} - {audio}{' ' * 6}", end="\r")  # noqa: E226
+        print(f"Progress: {idx + 1}/{len(data_pair)} - {audio}{' ' * 6}", end="\r")
 
         filename, _ = os.path.splitext(os.path.basename(audio))
         out_hdf = jpath(out_path, f"{filename}.hdf")

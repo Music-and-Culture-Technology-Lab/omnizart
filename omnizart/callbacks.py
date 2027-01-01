@@ -243,7 +243,7 @@ class TFModelCheckpoint(tf.keras.callbacks.ModelCheckpoint):
                                 print(
                                     f"\nEpoch {int(epoch + 1):05}: {self.monitor} did not improve "
                                     f"from {self.best:0.5f}"
-                                )  # noqa: E128
+                                )
                 else:
                     if self.verbose > 0:
                         print(f'\nEpoch {int(epoch + 1):05}: saving model to {filepath}')

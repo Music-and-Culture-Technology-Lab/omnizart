@@ -161,7 +161,7 @@ def find_occur(pitch, t_unit=0.02, min_duration=0.03):
     """
 
     min_duration = max(t_unit, min_duration)
-    min_frm = max(0.1, min_duration/t_unit - 1)  # noqa: E226
+    min_frm = max(0.1, min_duration/t_unit - 1)
 
     cand = np.where(pitch > 0.5)[0]
     if len(cand) == 0:
@@ -193,7 +193,7 @@ def to_midi(notes, t_unit=0.02):
     s_low = 110
     s_up = 127
     v_map = lambda stren: int(
-        s_low + ((s_up-s_low) * ((u_bound-stren) / (u_bound-l_bound+0.0001)))  # noqa: E226
+        s_low + ((s_up-s_low) * ((u_bound-stren) / (u_bound-l_bound+0.0001)))
     )
 
     low_b = note_to_midi("A0")
@@ -300,8 +300,8 @@ def threshold_type_converter(threshold, length):
 def entropy(data, bins=200):
     min_v = -20
     max_v = 30
-    interval = (max_v-min_v) / bins  # noqa: E226
-    cut_offs = [min_v + i*interval for i in range(bins + 1)]  # noqa: E226
+    interval = (max_v-min_v) / bins
+    cut_offs = [min_v + i*interval for i in range(bins + 1)]
     discrete_v = np.digitize(data, cut_offs)
     _, counts = np.unique(discrete_v, return_counts=True)
     probs = counts / np.sum(counts)
@@ -433,7 +433,7 @@ def multi_inst_note_inference(
     for i in range(ch_per_inst):
         # First item would be duration channel
         # Second item would be onset channel
-        item = pred[:, :, [it*ch_per_inst + i + 1 for it in range(iters)]]  # noqa: E226
+        item = pred[:, :, [it*ch_per_inst + i + 1 for it in range(iters)]]
         ch_container.append(norm(item) if normalize else item)
 
     if not mode.endswith("-stream") and mode != "true_frame":

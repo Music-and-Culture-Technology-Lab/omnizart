@@ -367,7 +367,7 @@ def _parallel_feature_extraction(audio_list, out_path, feat_settings, num_thread
     for idx, (feature, audio_idx) in iters:
         audio = audio_list[audio_idx]
         # logger.info("Progress: %s/%s - %s", idx+1, len(audio_list), audio)
-        print(f"Progress: {idx + 1}/{len(audio_list)} - {audio}{' ' * 6}", end="\r")  # noqa: E226
+        print(f"Progress: {idx + 1}/{len(audio_list)} - {audio}{' ' * 6}", end="\r")
 
         basename = os.path.basename(audio)
         filename, _ = os.path.splitext(basename)

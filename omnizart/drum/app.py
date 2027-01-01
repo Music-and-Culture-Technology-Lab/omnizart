@@ -262,8 +262,8 @@ def _parallel_feature_extraction(wav_paths, label_paths, out_path, feat_settings
     )
     for idx, ((patch_cqt, m_beat_arr, label_128, label_13), audio_idx) in iters:
         audio = wav_paths[audio_idx]
-        # print(f"Progress: {idx+1}/{len(wav_paths)} - {audio}" + " "*6, end="\r")  # noqa: E226
-        logger.info("Progress: %d/%d - %s", idx+1, len(wav_paths), audio)  # noqa: E226
+        # print(f"Progress: {idx+1}/{len(wav_paths)} - {audio}" + " "*6, end="\r")
+        logger.info("Progress: %d/%d - %s", idx+1, len(wav_paths), audio)
 
         basename = os.path.basename(audio)
         filename, _ = os.path.splitext(basename)
@@ -300,10 +300,10 @@ def _parallel_feature_extraction_v2(data_pair, out_path, feat_settings, num_thre
         loop = asyncio.get_event_loop()
         tasks = []
         for chunk in range(num_threads):
-            wav_idx = num_threads*iter_idx + chunk  # noqa: E226
+            wav_idx = num_threads*iter_idx + chunk
             if wav_idx >= len(data_pair):
                 break
-            logger.info("%s/%s - %s", wav_idx+1, len(data_pair), data_pair[wav_idx][0])  # noqa: E226
+            logger.info("%s/%s - %s", wav_idx+1, len(data_pair), data_pair[wav_idx][0])
             tasks.append(
                 loop.create_task(_async_all_in_one_extract(
                     data_pair[wav_idx][0], data_pair[wav_idx][1], feat_settings
@@ -371,7 +371,7 @@ class PopDatasetLoader(BaseDatasetLoader):
 
 
 def loss_func(target, pred, soft_loss_range=20):
-    recon_error = tf.abs(target*100 - pred)  # noqa: E226
+    recon_error = tf.abs(target*100 - pred)
     recon_error_soft = tf.where(
         recon_error <= soft_loss_range,
         tf.zeros_like(recon_error),

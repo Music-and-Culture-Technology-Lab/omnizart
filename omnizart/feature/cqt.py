@@ -23,7 +23,7 @@ def post_process_cqt(gram):
         Log-magnitude, L2-normalized constant-Q spectrogram.
     """
     # Compute log amplitude
-    gram = (librosa.amplitude_to_db(np.abs(gram), amin=1e-06, top_db=80.0) + 80.001) * (100.0/80.0)  # noqa: E226
+    gram = (librosa.amplitude_to_db(np.abs(gram), amin=1e-06, top_db=80.0) + 80.001) * (100.0/80.0)
 
     # and L2 normalize
     gram = librosa.util.normalize(gram.T, norm=2.0, axis=1)

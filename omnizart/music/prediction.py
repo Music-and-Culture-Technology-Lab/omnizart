@@ -13,7 +13,7 @@ def cut_frame(frm, ori_feature_size=352, feature_num=384):
     feat_num = frm.shape[1]
     assert feat_num == feature_num
 
-    cut_start = (feat_num-ori_feature_size) // 2  # noqa: E226
+    cut_start = (feat_num-ori_feature_size) // 2
     c_range = range(cut_start, cut_start + ori_feature_size)
 
     return frm[:, c_range]
@@ -45,7 +45,7 @@ def create_batches_old(feature, b_size, timesteps, feature_num=384):
     for i in range(bss):
         container = np.zeros((b_size, timesteps, feature.shape[1], feature.shape[2]))
         for ii in range(b_size):
-            start_i = i*b_size*timesteps + ii*timesteps  # noqa: E226
+            start_i = i*b_size*timesteps + ii*timesteps
             if start_i >= f_len:
                 break
             end_i = min(start_i + timesteps, len(feature))
@@ -82,8 +82,8 @@ def create_batches(feature, timesteps, b_size=8, step_size=10):
     batches = []
     batch = []
     cur_len = 0
-    for idx in range(0, len(feature)-timesteps, step_size):  # noqa: E226
-        feat = feature[idx:idx+timesteps]  # noqa: E226
+    for idx in range(0, len(feature)-timesteps, step_size):
+        feat = feature[idx:idx+timesteps]
         batch.append(feat)
         cur_len += timesteps
         if len(batch) == b_size:
@@ -136,8 +136,8 @@ def merge_batches(batches, step_size=10):
             idx += 1
 
     mask = np.zeros_like(output)
-    for idx in range(0, out_len-pred_shape[0]+1, step_size):  # noqa: E226
-        mask[idx:idx+pred_shape[0]] += 1  # noqa: E226
+    for idx in range(0, out_len-pred_shape[0]+1, step_size):
+        mask[idx:idx+pred_shape[0]] += 1
     output /= mask
 
     return output

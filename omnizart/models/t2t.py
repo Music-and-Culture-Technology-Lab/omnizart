@@ -164,7 +164,7 @@ def combine_last_two_dimensions(x):
     """
     x_shape = shape_list(x)
     a, b = x_shape[-2:]
-    return tf.reshape(x, x_shape[:-2] + [a*b])  # noqa: E226
+    return tf.reshape(x, x_shape[:-2] + [a*b])
 
 
 def combine_heads_2d(x):
@@ -401,7 +401,7 @@ def positional_encoding(batch_size, timesteps, n_units=512, zero_pad=False, scal
 
     # First part of the PE function: sin and cos argument
     pos_enc = np.array([
-        [pos / np.power(10000, 2*i/n_units) for i in np.arange(n_units, dtype=np.float32)]  # noqa: E226
+        [pos / np.power(10000, 2*i/n_units) for i in np.arange(n_units, dtype=np.float32)]
         for pos in np.arange(timesteps, dtype=np.float32)
     ])
 

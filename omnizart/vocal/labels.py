@@ -65,13 +65,13 @@ class BaseLabelExtraction(metaclass=abc.ABCMeta):
         clip = lambda v: np.clip(v, 0, num_frm - 1)
         for label in label_list:
             act_range = range(
-                round(label.start_time*frm_per_sec), round(label.end_time*frm_per_sec)  # noqa: E226
+                round(label.start_time*frm_per_sec), round(label.end_time*frm_per_sec)
             )
             on_range = range(
-                round(label.start_time*frm_per_sec - 2), round(label.start_time*frm_per_sec + 4)  # noqa: E226
+                round(label.start_time*frm_per_sec - 2), round(label.start_time*frm_per_sec + 4)
             )
             off_range = range(
-                round(label.end_time*frm_per_sec - 2), round(label.end_time*frm_per_sec + 4)  # noqa: E226
+                round(label.end_time*frm_per_sec - 2), round(label.end_time*frm_per_sec + 4)
             )
             if len(act_range) == 0:
                 continue

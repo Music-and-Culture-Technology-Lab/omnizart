@@ -259,7 +259,7 @@ def _parallel_feature_extraction(feat_list, out_path, feat_settings, num_threads
     for idx, ((feature, beat_arr, down_beat_arr), feat_idx) in iters:
         feat = feat_list[feat_idx]
 
-        print(f"Progress: {idx + 1}/{len(feat_list)} - {feat}{' ' * 6}", end="\r")  # noqa: E226
+        print(f"Progress: {idx + 1}/{len(feat_list)} - {feat}{' ' * 6}", end="\r")
         # logger.info("Progress: %s/%s - %s", idx+1, len(feat_list), feat)
 
         filename, _ = os.path.splitext(os.path.basename(feat))

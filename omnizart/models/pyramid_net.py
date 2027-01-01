@@ -36,7 +36,7 @@ class ShakeDrop(tf.keras.layers.Layer):
             rand_forward = binary_tensor + alpha_values - binary_tensor * alpha_values
             rand_backward = binary_tensor + beta_values - binary_tensor * beta_values
             outputs = inputs * rand_backward + tf.stop_gradient(
-                inputs*rand_forward - inputs*rand_backward  # noqa: E226
+                inputs*rand_forward - inputs*rand_backward
             )
             return outputs
 
@@ -203,8 +203,8 @@ class PyramidNet(tf.keras.Model):
         )
         self.blocks += _make_blocks(
             n_units,
-            kernel_sizes=self.kernel_sizes[n_units*2:n_units*3],  # noqa: E226
-            probs=[calc_prob(idx) for idx in range(n_units*2, n_units*3)],  # noqa: E226
+            kernel_sizes=self.kernel_sizes[n_units*2:n_units*3],
+            probs=[calc_prob(idx) for idx in range(n_units*2, n_units*3)],
             shakedrop=shakedrop,
             stride=2
         )

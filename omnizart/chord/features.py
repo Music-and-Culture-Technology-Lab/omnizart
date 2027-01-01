@@ -167,10 +167,10 @@ def segment_feature(feature, segment_width=21, segment_hop=5):
 
         num_frames = len(chroma_tc)
         chroma_tc_segment = np.array([
-            chroma_tc_pad[i-pad_size:i+pad_size+1]  # noqa: E226
-            for i in range(pad_size, pad_size+num_frames, segment_hop)  # noqa: E226
+            chroma_tc_pad[i-pad_size:i+pad_size+1]
+            for i in range(pad_size, pad_size+num_frames, segment_hop)
         ])
-        chroma_segment = np.reshape(chroma_tc_segment[:, :, :24], [-1, segment_width*24])  # noqa: E226
+        chroma_segment = np.reshape(chroma_tc_segment[:, :, :24], [-1, segment_width*24])
         tc_segment = np.reshape(chroma_tc_segment[:, :, 24:], [-1, segment_width * 6])
         chord_segment = np.array([chord_pad[i] for i in range(pad_size, pad_size + num_frames, segment_hop)])
         chord_change_segment = np.array(
@@ -196,7 +196,7 @@ def reshape_feature(feature, num_steps=100):
         chord_change = feat["chord_change"]
 
         num_frames = len(chroma)
-        pad_size = 0 if num_frames/num_steps == 0 else num_steps - num_frames%num_steps  # noqa: E226,E228
+        pad_size = 0 if num_frames/num_steps == 0 else num_steps - num_frames%num_steps
         if pad_size != 0:
             chroma = np.pad(chroma, ((0, pad_size), (0, 0)), "constant", constant_values=0)
             tc = np.pad(tc, ((0, pad_size), (0, 0)), "constant", constant_values=0)

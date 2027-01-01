@@ -106,8 +106,8 @@ class LabelType:
         out = np.zeros(onsets.shape[:-1] + (23,))
 
         for i in range(self._classical_midi_types):
-            out[:, :, i*2+2] = onsets[:, :, i]  # noqa: E226
-            out[:, :, i*2+1] = dura[:, :, i]  # noqa: E226
+            out[:, :, i*2+2] = onsets[:, :, i]
+            out[:, :, i*2+1] = dura[:, :, i]
         out[:, :, 0] = 1 - np.sum(out[:, :, 1:], axis=2)
 
         return out
@@ -122,8 +122,8 @@ class LabelType:
         out = np.zeros(onsets.shape[:-1] + (13,))
 
         for i in range(self._pop_midi_types):
-            out[:, :, i*2+2] = onsets[:, :, i]  # noqa: E226
-            out[:, :, i*2+1] = dura[:, :, i]  # noqa: E226
+            out[:, :, i*2+2] = onsets[:, :, i]
+            out[:, :, i*2+1] = dura[:, :, i]
         out[:, :, 0] = 1 - np.sum(out[:, :, 1:], axis=2)
 
         return out
@@ -168,10 +168,10 @@ def label_conversion(
     scale = ori_feature_size // base
 
     if channel_mapping is None:
-        channel_mapping = {i: i+1 for i in range(128)}  # noqa: E226
+        channel_mapping = {i: i+1 for i in range(128)}
 
     inst_num = len(set(channel_mapping.values()))
-    output = np.zeros((len(label), ori_feature_size, inst_num))  # noqa: E226
+    output = np.zeros((len(label), ori_feature_size, inst_num))
     for t, lab in enumerate(label):
         if len(lab) == 0:
             continue
@@ -184,10 +184,10 @@ def label_conversion(
 
                 pitch = int(pitch)
                 channel = channel_mapping[inst] - 1
-                output[t, pitch*scale:(pitch+1)*scale, channel] = prob  # noqa: E226
+                output[t, pitch*scale:(pitch+1)*scale, channel] = prob
 
     if not onsets:
-        output[output>0] = 1  # noqa: E225
+        output[output>0] = 1
 
     pad_b = (feature_num - output.shape[1]) // 2
     pad_t = feature_num - pad_b - output.shape[1]
@@ -250,7 +250,7 @@ class BaseLabelExtraction(metaclass=abc.ABCMeta):
             probabilities will be in a 'fade-out' manner until the note offset.
         """
         for idx, label_path in enumerate(label_list):
-            print(f"Progress: {idx + 1}/{len(label_list)} - {label_path}{' ' * 6}", end="\r")  # noqa: E226
+            print(f"Progress: {idx + 1}/{len(label_list)} - {label_path}{' ' * 6}", end="\r")
             label_obj = cls.extract_label(label_path, t_unit=t_unit, onset_len_sec=onset_len_sec)
             basename = os.path.basename(label_path)  # File name with extension
             filename, _ = os.path.splitext(basename)  # File name without extension

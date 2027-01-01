@@ -50,7 +50,7 @@ def inference(chord_pred, t_unit, min_dura=0.1):
         if chord_name in ["X", "N"]:
             continue
 
-        start_t = (chord_change[idx-1] + 1) * t_unit  # noqa: E226
+        start_t = (chord_change[idx-1] + 1) * t_unit
         end_t = ch_idx * t_unit
         if end_t - start_t >= min_dura:
             last_chord_name = chord_name

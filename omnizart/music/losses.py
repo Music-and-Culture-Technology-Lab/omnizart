@@ -41,9 +41,9 @@ def focal_loss(target_tensor, prediction_tensor, weights=None, alpha=0.25, gamma
     zeros = array_ops.zeros_like(sigmoid_p)
     pos_p_sub = array_ops.where(target_tensor >= sigmoid_p, target_tensor - sigmoid_p, zeros)
     neg_p_sub = array_ops.where(target_tensor > zeros, zeros, sigmoid_p)
-    per_entry_cross_ent = -alpha * (pos_p_sub**gamma) * tf.math.log(  # noqa: E226
+    per_entry_cross_ent = -alpha * (pos_p_sub**gamma) * tf.math.log(
         tf.clip_by_value(sigmoid_p, 1e-8, 1.0)
-    ) - (1-alpha) * (neg_p_sub**gamma) * tf.math.log(tf.clip_by_value(1.0 - sigmoid_p, 1e-8, 1.0))  # noqa: E226
+    ) - (1-alpha) * (neg_p_sub**gamma) * tf.math.log(tf.clip_by_value(1.0 - sigmoid_p, 1e-8, 1.0))
 
     if weights is not None:
         weights = tf.constant(weights, dtype=per_entry_cross_ent.dtype)
@@ -53,7 +53,7 @@ def focal_loss(target_tensor, prediction_tensor, weights=None, alpha=0.25, gamma
 
 
 def q_func(y_true, gamma=0.1, total_chs=22):
-    return (1-gamma) * y_true + gamma/total_chs  # noqa: E226
+    return (1-gamma) * y_true + gamma/total_chs
 
 
 def smooth_loss(y_true, y_pred, gamma=0.15, total_chs=22, weight=None):

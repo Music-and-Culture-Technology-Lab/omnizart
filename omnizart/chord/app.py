@@ -66,7 +66,7 @@ class ChordTranscription(BaseTranscription):
         pad_size = settings.feature.segment_width // 2
         chroma_pad = np.pad(chroma, ((pad_size, pad_size), (0, 0)), constant_values=0)
         segments = np.array([
-            chroma_pad[i-pad_size:i+pad_size+1] for i in range(pad_size, pad_size+len(chroma))  # noqa: E226
+            chroma_pad[i-pad_size:i+pad_size+1] for i in range(pad_size, pad_size+len(chroma))
         ])
         segments = segments.reshape([-1, chroma.shape[1] * settings.feature.segment_width])
 

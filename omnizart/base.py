@@ -295,7 +295,7 @@ class BaseDatasetLoader:
         cur_iid = 0
         for hdf, length in length_map.items():
             end_iid = length // slice_hop
-            for iid in range(cur_iid, cur_iid+end_iid):  # noqa: E226
+            for iid in range(cur_iid, cur_iid+end_iid):
                 start_idx = self.start_idxs[iid]
                 self.idx_to_hdf_map[start_idx] = (hdf, start_idx - cur_len)
             cur_len += end_iid * slice_hop
