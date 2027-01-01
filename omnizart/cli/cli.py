@@ -10,6 +10,7 @@ Examples
     omnizart music --help
 """
 import os
+import sys
 
 import click
 
@@ -36,6 +37,73 @@ SUB_COMMAND_GROUP = [
     },
     {"Utilities": ["download-checkpoints", "download-dataset", "synth"]}
 ]
+
+
+RELEASE_URL = "https://github.com/Music-and-Culture-Technology-Lab/omnizart/releases/download/checkpoints-20211001"
+
+#: Files of the built-in checkpoints. The size (in bytes) is only shown to the users, while sha256 is for verification.
+CHECKPOINTS = {
+    "chord_v1": {
+        "url": f"{RELEASE_URL}/chord_v1@variables.data-00000-of-00001",
+        "save_as": "checkpoints/chord/chord_v1/variables/variables.data-00000-of-00001",
+        "size": 44242072,
+        "sha256": "ba35defa2a043c3cf9d3ef9512a83a6fe6bb62cd247026de50f58bdc0e71317d",
+    },
+    "drum_keras": {
+        "url": f"{RELEASE_URL}/drum_keras@variables.data-00000-of-00001",
+        "save_as": "checkpoints/drum/drum_keras/variables/variables.data-00000-of-00001",
+        "size": 31090686,
+        "sha256": "9e5105215ec8bdee5ebba57c2eef8655a310de99da9f3169b3f857e2185ab464",
+    },
+    "music_pop": {
+        "url": f"{RELEASE_URL}/music_pop@variables.data-00000-of-00001",
+        "save_as": "checkpoints/music/music_pop/variables/variables.data-00000-of-00001",
+        "size": 33498559,
+        "sha256": "7cf77d6b5e95f4034d824049104cc93830a8a2c40399eb45dc8488ad072aeeb4",
+    },
+    "music_piano": {
+        "url": f"{RELEASE_URL}/music_piano@variables.data-00000-of-00001",
+        "save_as": "checkpoints/music/music_piano/variables/variables.data-00000-of-00001",
+        "size": 50407445,
+        "sha256": "bd93da1d0b4e2a59f8c473580380d2388df7ec86d0c8d7803a2863c530d005bf",
+    },
+    "music_piano-v2": {
+        "url": f"{RELEASE_URL}/music_piano-v2@variables.data-00000-of-00001",
+        "save_as": "checkpoints/music/music_piano-v2/variables/variables.data-00000-of-00001",
+        "size": 84656908,
+        "sha256": "a3316d5fed8054bb7f6aa18021d6787484808894a1eceacea0f9a9f2fe1fb684",
+    },
+    "music_note_stream": {
+        "url": f"{RELEASE_URL}/music_note_stream@variables.data-00000-of-00001",
+        "save_as": "checkpoints/music/music_note_stream/variables/variables.data-00000-of-00001",
+        "size": 33495027,
+        "sha256": "a3f1dce36c255b2e34d69e1faba1e0822723240880b5fdd444613fdb2f29eb15",
+    },
+    "vocal_semi": {
+        "url": f"{RELEASE_URL}/vocal_semi@variables.data-00000-of-00001",
+        "save_as": "checkpoints/vocal/vocal_semi/variables/variables.data-00000-of-00001",
+        "size": 114617623,
+        "sha256": "c60c2e441adbe00f7c8c204a1b923e16bb35efa364ed76320bd70356496a9cc3",
+    },
+    "vocal_contour": {
+        "url": f"{RELEASE_URL}/contour@variables.data-00000-of-00001",
+        "save_as": "checkpoints/vocal/vocal_contour/variables/variables.data-00000-of-00001",
+        "size": 50401019,
+        "sha256": "6b5c76f749ab552d7735fdcd472ebf29dd31d41609fe8b1160b9c037d6919339",
+    },
+    "beat": {
+        "url": f"{RELEASE_URL}/beat_blstm@variables.data-00000-of-00001",
+        "save_as": "checkpoints/beat/beat_blstm/variables/variables.data-00000-of-00001",
+        "size": 400241555,
+        "sha256": "673692c2d4cff145bcaad5396d61e480aa442c86f1ac928be2da18568a306057",
+    },
+    "patch_cnn_melody": {
+        "url": f"{RELEASE_URL}/patch_cnn_melody@variables.data-00000-of-00001",
+        "save_as": "checkpoints/patch_cnn/patch_cnn_melody/variables/variables.data-00000-of-00001",
+        "size": 708098,
+        "sha256": "bbbd11fc0b60a5f3986c39f7bb3985205d719031f70f916edc560f8b4d01b51a",
+    },
+}
 
 
 class GroupSubCommandHelpMsg(click.Group):
@@ -127,56 +195,32 @@ def download_dataset(dataset, output):
     struct.download(save_path=output)
 
 
+def _is_interactive():
+    return sys.stdin.isatty()
+
+
+def _confirm_overwrite(name, path, official_size):
+    """Warn about a local checkpoint that differs from the official one, and decide whether to replace it."""
+    click.secho(f"Warning: the local checkpoint '{name}' differs from the official release.", fg="yellow")
+    click.echo("It may be your own fine-tuned model, or an incomplete download.")
+    click.echo(f"  File: {path}")
+    click.echo(f"  Size: {os.path.getsize(path)} bytes (official: {official_size})")
+    if not _is_interactive():
+        click.echo("Keeping the local file. Use --overwrite to replace it.")
+        return False
+    return click.confirm("Overwrite it?", default=False)
+
+
 @click.command()
 @click.option("--output-path", help="Explicitly specify the path to the omnizart project for storing checkpoints.")
-def download_checkpoints(output_path):
-    """Download the archived checkpoints of different models."""
-    from omnizart import MODULE_PATH
-    from omnizart.remote import download_large_file_from_google_drive
+@click.option("--overwrite", is_flag=True, help="Replace local checkpoints that differ from the official ones.")
+def download_checkpoints(output_path, overwrite):
+    """Download the archived checkpoints of different models.
 
-    release_url = "https://github.com/Music-and-Culture-Technology-Lab/omnizart/releases/download/checkpoints-20211001"
-    CHECKPOINTS = {
-        "chord_v1": {
-            "fid": f"{release_url}/chord_v1@variables.data-00000-of-00001",
-            "save_as": "checkpoints/chord/chord_v1/variables/variables.data-00000-of-00001"
-        },
-        "drum_keras": {
-            "fid": f"{release_url}/drum_keras@variables.data-00000-of-00001",
-            "save_as": "checkpoints/drum/drum_keras/variables/variables.data-00000-of-00001",
-        },
-        "music_pop": {
-            "fid": f"{release_url}/music_pop@variables.data-00000-of-00001",
-            "save_as": "checkpoints/music/music_pop/variables/variables.data-00000-of-00001",
-        },
-        "music_piano": {
-            "fid": f"{release_url}/music_piano@variables.data-00000-of-00001",
-            "save_as": "checkpoints/music/music_piano/variables/variables.data-00000-of-00001",
-        },
-        "music_piano-v2": {
-            "fid": f"{release_url}/music_piano-v2@variables.data-00000-of-00001",
-            "save_as": "checkpoints/music/music_piano-v2/variables/variables.data-00000-of-00001",
-        },
-        "music_note_stream": {
-            "fid": f"{release_url}/music_note_stream@variables.data-00000-of-00001",
-            "save_as": "checkpoints/music/music_note_stream/variables/variables.data-00000-of-00001",
-        },
-        "vocal_semi": {
-            "fid": f"{release_url}/vocal_semi@variables.data-00000-of-00001",
-            "save_as": "checkpoints/vocal/vocal_semi/variables/variables.data-00000-of-00001",
-        },
-        "vocal_contour": {
-            "fid": f"{release_url}/contour@variables.data-00000-of-00001",
-            "save_as": "checkpoints/vocal/vocal_contour/variables/variables.data-00000-of-00001",
-        },
-        "beat": {
-            "fid": f"{release_url}/beat_blstm@variables.data-00000-of-00001",
-            "save_as": "checkpoints/beat/beat_blstm/variables/variables.data-00000-of-00001",
-        },
-        "patch_cnn_melody": {
-            "fid": f"{release_url}/patch_cnn_melody@variables.data-00000-of-00001",
-            "save_as": "checkpoints/patch_cnn/patch_cnn_melody/variables/variables.data-00000-of-00001",
-        }
-    }
+    Checkpoints that are already downloaded are skipped, so run this again to continue after a failure.
+    """
+    from omnizart import MODULE_PATH
+    from omnizart.remote import DownloadError, download, sha256sum
 
     if output_path is not None:
         abs_path = os.path.abspath(output_path)
@@ -185,20 +229,23 @@ def download_checkpoints(output_path):
         output_path = MODULE_PATH
 
     for checkpoint, info in CHECKPOINTS.items():
-        print(f"Downloading checkpoints: {checkpoint}")
-        save_name = os.path.basename(info["save_as"])
-        save_path = os.path.dirname(info["save_as"])
-        save_path = os.path.join(output_path, save_path)
-        unzip = info.get("unzip", False)
-        download_large_file_from_google_drive(
-            info["fid"],
-            file_length=info.get("file_length", None),
-            save_path=save_path,
-            save_name=save_name,
-            unzip=unzip
-        )
-        if unzip:
-            os.remove(os.path.join(save_path, save_name))
+        file_path = os.path.join(output_path, info["save_as"])
+        if os.path.exists(file_path):
+            if sha256sum(file_path) == info["sha256"]:
+                click.echo(f"Already downloaded: {checkpoint}")
+                continue
+            if not overwrite and not _confirm_overwrite(checkpoint, file_path, info["size"]):
+                click.echo(f"Skipped: {checkpoint}")
+                continue
+
+        click.echo(f"Downloading checkpoints: {checkpoint}")
+        save_path, save_name = os.path.split(file_path)
+        try:
+            download(info["url"], save_path=save_path, save_name=save_name, sha256=info["sha256"])
+        except DownloadError as exp:
+            raise click.ClickException(
+                f"Checkpoint '{checkpoint}': {exp}\nRun the command again to continue from this checkpoint."
+            ) from exp
 
 
 @click.command()
