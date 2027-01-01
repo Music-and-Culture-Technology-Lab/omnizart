@@ -428,7 +428,7 @@ class McGillBillBoard(BaseStructure):
     train_test_split_id = 1000
 
     #: Dataset URL
-    url = "https://drive.google.com/uc?export=download&id=1_K_Fof4zt1IQvs1aDmf-5wY0wHqgcPlC"
+    url = "https://drive.google.com/uc?export=download&id=1A5VsFzl-KHEHmM9hWYCEeqH2KjGzluJg"
 
     #: File IDs to be ignored. The official label of 974 has wrong timestamps.
     ignore_ids = [353, 634, 974, 1106]
