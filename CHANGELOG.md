@@ -2,11 +2,17 @@
 
 ## Unreleased
 
+### Features
+- `omnizart download-checkpoints` can now be run again to continue after a failure. Finished files are verified with SHA-256 and skipped, and failed downloads are tried 3 times ([#39](https://github.com/Music-and-Culture-Technology-Lab/omnizart/issues/39), requested by @songww).
+- It now asks before replacing a local checkpoint that differs from the official one. Use `--overwrite` to replace without asking.
+
 ### Security
 - Fixed code execution through a crafted `configurations.yaml` in a custom model folder ([#118](https://github.com/Music-and-Culture-Technology-Lab/omnizart/issues/118), reported by @r3vpwnx). YAML files are now loaded and written as plain data only. Only use model folders you trust: the TensorFlow model itself can still run code when loaded.
 - The vocal separation model archive is now extracted with the `data` filter, which refuses files that would be written outside the target folder.
 
 ### Bugs
+- Fixed interrupted downloads being reported as finished and leaving broken files behind.
+- Fixed checkpoints and the default soundfont being downloaded twice each time.
 - Fixed chord transcription on Apple Silicon by adding an arm64 slice to the bundled NNLS Chroma Vamp plugin. The x86_64 and i386 slices are unchanged, so Intel machines are unaffected.
 
 ### Build & Dependencies

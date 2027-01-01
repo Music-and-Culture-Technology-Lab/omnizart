@@ -58,6 +58,14 @@ The system packages listed above are needed as well.
 For development, install with ``uv pip install -e ".[dev,docs]"`` instead.
 
 
+Downloading checkpoints
+***********************
+
+If ``omnizart download-checkpoints`` is interrupted, run it again: finished files are verified and skipped.
+It asks before replacing a local checkpoint that differs from the official one, such as your own fine-tuned
+model. Add ``--overwrite`` to replace them without asking.
+
+
 Development installation
 ************************
 
