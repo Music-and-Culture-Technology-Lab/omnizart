@@ -9,6 +9,7 @@ Examples
     omnizart --help
     omnizart music --help
 """
+
 import os
 
 import click
@@ -20,7 +21,9 @@ LAZY_COMMANDS = {
     "chord": ("omnizart.cli.chord", "chord", "Transcribe chord progression"),
     "vocal": ("omnizart.cli.vocal", "vocal", "Transcribe vocal notes in the audio."),
     "vocal-contour": (
-        "omnizart.cli.vocal_contour", "vocal_contour", "Transcribe vocal melody (frame-based) in the audio."
+        "omnizart.cli.vocal_contour",
+        "vocal_contour",
+        "Transcribe vocal melody (frame-based) in the audio.",
     ),
     "beat": ("omnizart.cli.beat", "beat", "Beat tracking on symbolic domain."),
     "patch-cnn": ("omnizart.cli.patch_cnn", "patch_cnn", "Trancribes vocal melody (frame-based) in the audio."),
@@ -29,12 +32,8 @@ LAZY_COMMANDS = {
 
 
 SUB_COMMAND_GROUP = [
-    {
-        "Transcription": [
-            "music", "chord", "drum", "vocal", "vocal-contour", "beat", "patch-cnn", "transcribe"
-        ]
-    },
-    {"Utilities": ["download-checkpoints", "download-dataset", "synth"]}
+    {"Transcription": ["music", "chord", "drum", "vocal", "vocal-contour", "beat", "patch-cnn", "transcribe"]},
+    {"Utilities": ["download-checkpoints", "download-dataset", "synth"]},
 ]
 
 
@@ -86,6 +85,7 @@ class GroupSubCommandHelpMsg(click.Group):
 
         if name in LAZY_COMMANDS:
             import importlib
+
             mod_path, var_name, _ = LAZY_COMMANDS[name]
             mod = importlib.import_module(mod_path)
             cmd = getattr(mod, var_name)
@@ -106,7 +106,7 @@ def entry():
 @click.command()
 @click.argument(
     "dataset",
-    type=click.Choice(["Maestro", "MusicNet", "McGill", "BPS-FH", "Ext-Su", "MIR1K", "CMedia"], case_sensitive=False)
+    type=click.Choice(["Maestro", "MusicNet", "McGill", "BPS-FH", "Ext-Su", "MIR1K", "CMedia"], case_sensitive=False),
 )
 @click.option(
     "-o", "--output", default="./", help="Path for saving the downloaded dataset.", type=click.Path(writable=True)
@@ -114,6 +114,7 @@ def entry():
 def download_dataset(dataset, output):
     """A quick command for downloading datasets."""
     import omnizart.constants.datasets as dset
+
     struct = {
         "maestro": dset.MaestroStructure,
         "musicnet": dset.MusicNetStructure,
@@ -121,7 +122,7 @@ def download_dataset(dataset, output):
         "bps-fh": dset.BeethovenSonatasStructure,
         "ext-su": dset.ExtSuStructure,
         "mir1k": dset.MIR1KStructure,
-        "cmedia": dset.CMediaStructure
+        "cmedia": dset.CMediaStructure,
     }[dataset.lower()]
     click.echo(f"Downloading {dataset} dataset and save to {output}")
     struct.download(save_path=output)
@@ -138,7 +139,7 @@ def download_checkpoints(output_path):
     CHECKPOINTS = {
         "chord_v1": {
             "fid": f"{release_url}/chord_v1@variables.data-00000-of-00001",
-            "save_as": "checkpoints/chord/chord_v1/variables/variables.data-00000-of-00001"
+            "save_as": "checkpoints/chord/chord_v1/variables/variables.data-00000-of-00001",
         },
         "drum_keras": {
             "fid": f"{release_url}/drum_keras@variables.data-00000-of-00001",
@@ -175,7 +176,7 @@ def download_checkpoints(output_path):
         "patch_cnn_melody": {
             "fid": f"{release_url}/patch_cnn_melody@variables.data-00000-of-00001",
             "save_as": "checkpoints/patch_cnn/patch_cnn_melody/variables/variables.data-00000-of-00001",
-        }
+        },
     }
 
     if output_path is not None:
@@ -195,7 +196,7 @@ def download_checkpoints(output_path):
             file_length=info.get("file_length", None),
             save_path=save_path,
             save_name=save_name,
-            unzip=unzip
+            unzip=unzip,
         )
         if unzip:
             os.remove(os.path.join(save_path, save_name))
@@ -238,7 +239,7 @@ def synth(input_midi, output_path, sf2_path):
                 url="https://ftp.osuosl.org/pub/musescore/soundfont/MuseScore_General/MuseScore_General.sf2",
                 file_length=215614036,
                 save_path=os.path.dirname(SOUNDFONT_PATH),
-                save_name=os.path.basename(SOUNDFONT_PATH)
+                save_name=os.path.basename(SOUNDFONT_PATH),
             )
         sf2_path = SOUNDFONT_PATH
 

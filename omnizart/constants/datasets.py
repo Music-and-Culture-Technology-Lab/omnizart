@@ -23,6 +23,7 @@ Complete information of supported datasets are as following:
 +-----------+--------------+-----------+--------------+
 
 """
+
 # pylint: disable=C0112
 import os
 import csv
@@ -196,7 +197,7 @@ class BaseStructure:
                     end_time=note.end,
                     note=note.pitch,
                     velocity=note.velocity,
-                    instrument=inst.program
+                    instrument=inst.program,
                 )
                 if label.note == -1:
                     continue
@@ -290,7 +291,7 @@ class MusicNetStructure(BaseStructure):
                     instrument=inst,
                     start_beat=start_beat,
                     end_beat=end_beat,
-                    note_value=note_value
+                    note_value=note_value,
                 )
                 labels.append(label)
         return labels
@@ -365,14 +366,37 @@ class ExtSuStructure(BaseStructure):
 
     #: Folder to test wavs
     test_wavs = [
-        "1 Tchaikovsky", "2 schumann", "3 beethoven", "5 Mozart",
-        "PQ01_Dvorak", "PQ02_Elgar", "PQ03_Farranc", "PQ04_Frank", "PQ05_Hummel",
-        "PQ06_Schostakovich", "PQ07_Schubert", "PQ08_Schubert",
-        "SQ01_Beethoven", "SQ02_Janacek", "SQ03_Schubert", "SQ04_Janacek",
-        "SQ04_Ravel", "SQ05_Mozart", "SQ07_Haydn", "SQ08_Dvorak", "SQ09_Ravel",
+        "1 Tchaikovsky",
+        "2 schumann",
+        "3 beethoven",
+        "5 Mozart",
+        "PQ01_Dvorak",
+        "PQ02_Elgar",
+        "PQ03_Farranc",
+        "PQ04_Frank",
+        "PQ05_Hummel",
+        "PQ06_Schostakovich",
+        "PQ07_Schubert",
+        "PQ08_Schubert",
+        "SQ01_Beethoven",
+        "SQ02_Janacek",
+        "SQ03_Schubert",
+        "SQ04_Janacek",
+        "SQ04_Ravel",
+        "SQ05_Mozart",
+        "SQ07_Haydn",
+        "SQ08_Dvorak",
+        "SQ09_Ravel",
         "SY06_Mahler",
-        "VS01_Schumann", "VS02_Brahms", "VS03_Debussy", "VS04_Franck", "VS05_Mozart",
-        "WQ01_Nielsen", "WQ02_Schoenberg", "WQ03_Cambini", "WQ04_Danzi",
+        "VS01_Schumann",
+        "VS02_Brahms",
+        "VS03_Debussy",
+        "VS04_Franck",
+        "VS05_Mozart",
+        "WQ01_Nielsen",
+        "WQ02_Schoenberg",
+        "WQ03_Cambini",
+        "WQ04_Danzi",
     ]
 
     #: Folder to train labels
@@ -563,16 +587,12 @@ class MIR1KStructure(BaseStructure):
                 continue
 
             start_t = 0.01 * chi + 0.02  # The first frame starts from 20ms.
-            end_t = 0.01 * change_idx[idx+1] + 0.02
+            end_t = 0.01 * change_idx[idx + 1] + 0.02
             if end_t - start_t < 0.05:
                 # Minimum duration should over 50ms.
                 continue
 
-            labels.append(Label(
-                start_time=float(start_t),
-                end_time=float(end_t),
-                note=note
-            ))
+            labels.append(Label(start_time=float(start_t), end_time=float(end_t), note=note))
         return labels
 
 
@@ -603,11 +623,9 @@ class CMediaStructure(BaseStructure):
         with open(label_path) as label_file:
             reader = csv.DictReader(label_file, delimiter=",")
             for row in reader:
-                labels.append(Label(
-                    start_time=float(row["onset"]),
-                    end_time=float(row["offset"]),
-                    note=int(row["note"])
-                ))
+                labels.append(
+                    Label(start_time=float(row["onset"]), end_time=float(row["offset"]), note=int(row["note"]))
+                )
         return labels
 
 
@@ -644,11 +662,7 @@ class TonasStructure(BaseStructure):
         labels = []
         for line in lines[1:]:
             onset, dura, note, _ = line.split(", ")
-            labels.append(Label(
-                start_time=float(onset),
-                end_time=float(onset) + float(dura),
-                note=round(float(note))
-            ))
+            labels.append(Label(start_time=float(onset), end_time=float(onset) + float(dura), note=round(float(note))))
         return labels
 
 
@@ -659,64 +673,135 @@ class MedleyDBStructure(BaseStructure):
     vocal melody ground-truth files only. All other tracks are ignored
     when calling to ``get_train_data_pair`` or ``get_test_data_pair``.
     """
+
     #: Folder to train wavs
     train_wavs = [
-        'Audio/AClassicEducation_NightOwl', 'Audio/AimeeNorwich_Child', 'Audio/AimeeNorwich_Flying',
-        'Audio/AlexanderRoss_GoodbyeBolero', 'Audio/AlexanderRoss_VelvetCurtain', 'Audio/AmarLal_Rest',
-        'Audio/AmarLal_SpringDay1', 'Audio/Auctioneer_OurFutureFaces', 'Audio/AvaLuna_Waterduct',
-        'Audio/BigTroubles_Phantom', 'Audio/BrandonWebster_DontHearAThing', 'Audio/BrandonWebster_YesSirICanFly',
-        'Audio/CelestialShore_DieForUs', 'Audio/ChrisJacoby_BoothShotLincoln',
-        'Audio/ClaraBerryAndWooldog_Boys', 'Audio/ClaraBerryAndWooldog_Stella',
-        'Audio/ClaraBerryAndWooldog_TheBadGuys', 'Audio/ClaraBerryAndWooldog_WaltzForMyVictims',
-        'Audio/Creepoid_OldTree', 'Audio/CroqueMadame_Oil', 'Audio/CroqueMadame_Pilot',
-        'Audio/Debussy_LenfantProdigue', 'Audio/DreamersOfTheGhetto_HeavyLove',
-        'Audio/EthanHein_1930sSynthAndUprightBass', 'Audio/EthanHein_BluesForNofi', 'Audio/EthanHein_GirlOnABridge',
-        'Audio/EthanHein_HarmonicaFigure', 'Audio/FamilyBand_Again', 'Audio/Grants_PunchDrunk',
-        'Audio/Handel_TornamiAVagheggiar', 'Audio/HeladoNegro_MitadDelMundo', 'Audio/HezekiahJones_BorrowedHeart',
-        'Audio/HopAlong_SisterCities', 'Audio/InvisibleFamiliars_DisturbingWildlife',
-        'Audio/JoelHelander_ExcessiveResistancetoChange', 'Audio/JoelHelander_IntheAtticBedroom',
-        'Audio/KarimDouaidy_Hopscotch', 'Audio/KarimDouaidy_Yatora', 'Audio/LizNelson_Coldwar',
-        'Audio/LizNelson_ImComingHome', 'Audio/LizNelson_Rainfall', 'Audio/MatthewEntwistle_AnEveningWithOliver',
-        'Audio/MatthewEntwistle_DontYouEver', 'Audio/MatthewEntwistle_FairerHopes',
-        'Audio/MatthewEntwistle_ImpressionsOfSaturn', 'Audio/MatthewEntwistle_Lontano',
-        'Audio/MatthewEntwistle_TheFlaxenField', 'Audio/Meaxic_TakeAStep', 'Audio/Meaxic_YouListen',
-        'Audio/MichaelKropf_AllGoodThings', 'Audio/Mozart_BesterJungling', 'Audio/Mozart_DiesBildnis',
-        'Audio/MusicDelta_80sRock', 'Audio/MusicDelta_Beatles', 'Audio/MusicDelta_BebopJazz',
-        'Audio/ChrisJacoby_PigsFoot', 'Audio/FacesOnFilm_WaitingForGa', 'Audio/Lushlife_ToynbeeSuite',
-        'Audio/MusicDelta_Beethoven', 'Audio/MusicDelta_Grunge', 'Audio/Phoenix_BrokenPledgeChicagoReel',
-        'Audio/MusicDelta_Britpop', 'Audio/MusicDelta_ChineseChaoZhou', 'Audio/MusicDelta_ChineseDrama',
-        'Audio/MusicDelta_ChineseHenan', 'Audio/MusicDelta_ChineseJiangNan', 'Audio/MusicDelta_ChineseXinJing',
-        'Audio/MusicDelta_ChineseYaoZu', 'Audio/MusicDelta_CoolJazz', 'Audio/MusicDelta_Country1',
-        'Audio/MusicDelta_Country2', 'Audio/MusicDelta_Disco', 'Audio/MusicDelta_FreeJazz',
-        'Audio/MusicDelta_FusionJazz', 'Audio/MusicDelta_Gospel', 'Audio/MusicDelta_GriegTrolltog',
-        'Audio/MusicDelta_Hendrix', 'Audio/MusicDelta_InTheHalloftheMountainKing',
-        'Audio/MusicDelta_LatinJazz', 'Audio/MusicDelta_ModalJazz', 'Audio/MusicDelta_Pachelbel',
-        'Audio/MusicDelta_Punk', 'Audio/MusicDelta_Reggae', 'Audio/MusicDelta_Rock',
-        'Audio/MusicDelta_Shadows', 'Audio/MusicDelta_SpeedMetal', 'Audio/MusicDelta_SwingJazz',
-        'Audio/MusicDelta_Vivaldi', 'Audio/MusicDelta_Zeppelin', 'Audio/NightPanther_Fire',
-        'Audio/Phoenix_ColliersDaughter', 'Audio/Phoenix_ElzicsFarewell',
-        'Audio/Phoenix_ScotchMorris', 'Audio/Phoenix_SeanCaughlinsTheScartaglen', 'Audio/PortStWillow_StayEven',
-        'Audio/PurlingHiss_Lolita', 'Audio/Schubert_Erstarrung', 'Audio/Schumann_Mignon',
-        'Audio/StrandOfOaks_Spacestation', 'Audio/SweetLights_YouLetMeDown',
-        'Audio/TablaBreakbeatScience_CaptainSky', 'Audio/TablaBreakbeatScience_MiloVsMongo',
-        'Audio/TablaBreakbeatScience_MoodyPlucks', 'Audio/TablaBreakbeatScience_PhaseTransition',
-        'Audio/TablaBreakbeatScience_RockSteady', 'Audio/TablaBreakbeatScience_Scorpio',
-        'Audio/TablaBreakbeatScience_Vger', 'Audio/TablaBreakbeatScience_WhoIsIt', 'Audio/TheDistricts_Vermont',
-        'Audio/TheScarletBrand_LesFleursDuMal', 'Audio/TheSoSoGlos_Emergency', 'Audio/Wolf_DieBekherte'
+        "Audio/AClassicEducation_NightOwl",
+        "Audio/AimeeNorwich_Child",
+        "Audio/AimeeNorwich_Flying",
+        "Audio/AlexanderRoss_GoodbyeBolero",
+        "Audio/AlexanderRoss_VelvetCurtain",
+        "Audio/AmarLal_Rest",
+        "Audio/AmarLal_SpringDay1",
+        "Audio/Auctioneer_OurFutureFaces",
+        "Audio/AvaLuna_Waterduct",
+        "Audio/BigTroubles_Phantom",
+        "Audio/BrandonWebster_DontHearAThing",
+        "Audio/BrandonWebster_YesSirICanFly",
+        "Audio/CelestialShore_DieForUs",
+        "Audio/ChrisJacoby_BoothShotLincoln",
+        "Audio/ClaraBerryAndWooldog_Boys",
+        "Audio/ClaraBerryAndWooldog_Stella",
+        "Audio/ClaraBerryAndWooldog_TheBadGuys",
+        "Audio/ClaraBerryAndWooldog_WaltzForMyVictims",
+        "Audio/Creepoid_OldTree",
+        "Audio/CroqueMadame_Oil",
+        "Audio/CroqueMadame_Pilot",
+        "Audio/Debussy_LenfantProdigue",
+        "Audio/DreamersOfTheGhetto_HeavyLove",
+        "Audio/EthanHein_1930sSynthAndUprightBass",
+        "Audio/EthanHein_BluesForNofi",
+        "Audio/EthanHein_GirlOnABridge",
+        "Audio/EthanHein_HarmonicaFigure",
+        "Audio/FamilyBand_Again",
+        "Audio/Grants_PunchDrunk",
+        "Audio/Handel_TornamiAVagheggiar",
+        "Audio/HeladoNegro_MitadDelMundo",
+        "Audio/HezekiahJones_BorrowedHeart",
+        "Audio/HopAlong_SisterCities",
+        "Audio/InvisibleFamiliars_DisturbingWildlife",
+        "Audio/JoelHelander_ExcessiveResistancetoChange",
+        "Audio/JoelHelander_IntheAtticBedroom",
+        "Audio/KarimDouaidy_Hopscotch",
+        "Audio/KarimDouaidy_Yatora",
+        "Audio/LizNelson_Coldwar",
+        "Audio/LizNelson_ImComingHome",
+        "Audio/LizNelson_Rainfall",
+        "Audio/MatthewEntwistle_AnEveningWithOliver",
+        "Audio/MatthewEntwistle_DontYouEver",
+        "Audio/MatthewEntwistle_FairerHopes",
+        "Audio/MatthewEntwistle_ImpressionsOfSaturn",
+        "Audio/MatthewEntwistle_Lontano",
+        "Audio/MatthewEntwistle_TheFlaxenField",
+        "Audio/Meaxic_TakeAStep",
+        "Audio/Meaxic_YouListen",
+        "Audio/MichaelKropf_AllGoodThings",
+        "Audio/Mozart_BesterJungling",
+        "Audio/Mozart_DiesBildnis",
+        "Audio/MusicDelta_80sRock",
+        "Audio/MusicDelta_Beatles",
+        "Audio/MusicDelta_BebopJazz",
+        "Audio/ChrisJacoby_PigsFoot",
+        "Audio/FacesOnFilm_WaitingForGa",
+        "Audio/Lushlife_ToynbeeSuite",
+        "Audio/MusicDelta_Beethoven",
+        "Audio/MusicDelta_Grunge",
+        "Audio/Phoenix_BrokenPledgeChicagoReel",
+        "Audio/MusicDelta_Britpop",
+        "Audio/MusicDelta_ChineseChaoZhou",
+        "Audio/MusicDelta_ChineseDrama",
+        "Audio/MusicDelta_ChineseHenan",
+        "Audio/MusicDelta_ChineseJiangNan",
+        "Audio/MusicDelta_ChineseXinJing",
+        "Audio/MusicDelta_ChineseYaoZu",
+        "Audio/MusicDelta_CoolJazz",
+        "Audio/MusicDelta_Country1",
+        "Audio/MusicDelta_Country2",
+        "Audio/MusicDelta_Disco",
+        "Audio/MusicDelta_FreeJazz",
+        "Audio/MusicDelta_FusionJazz",
+        "Audio/MusicDelta_Gospel",
+        "Audio/MusicDelta_GriegTrolltog",
+        "Audio/MusicDelta_Hendrix",
+        "Audio/MusicDelta_InTheHalloftheMountainKing",
+        "Audio/MusicDelta_LatinJazz",
+        "Audio/MusicDelta_ModalJazz",
+        "Audio/MusicDelta_Pachelbel",
+        "Audio/MusicDelta_Punk",
+        "Audio/MusicDelta_Reggae",
+        "Audio/MusicDelta_Rock",
+        "Audio/MusicDelta_Shadows",
+        "Audio/MusicDelta_SpeedMetal",
+        "Audio/MusicDelta_SwingJazz",
+        "Audio/MusicDelta_Vivaldi",
+        "Audio/MusicDelta_Zeppelin",
+        "Audio/NightPanther_Fire",
+        "Audio/Phoenix_ColliersDaughter",
+        "Audio/Phoenix_ElzicsFarewell",
+        "Audio/Phoenix_ScotchMorris",
+        "Audio/Phoenix_SeanCaughlinsTheScartaglen",
+        "Audio/PortStWillow_StayEven",
+        "Audio/PurlingHiss_Lolita",
+        "Audio/Schubert_Erstarrung",
+        "Audio/Schumann_Mignon",
+        "Audio/StrandOfOaks_Spacestation",
+        "Audio/SweetLights_YouLetMeDown",
+        "Audio/TablaBreakbeatScience_CaptainSky",
+        "Audio/TablaBreakbeatScience_MiloVsMongo",
+        "Audio/TablaBreakbeatScience_MoodyPlucks",
+        "Audio/TablaBreakbeatScience_PhaseTransition",
+        "Audio/TablaBreakbeatScience_RockSteady",
+        "Audio/TablaBreakbeatScience_Scorpio",
+        "Audio/TablaBreakbeatScience_Vger",
+        "Audio/TablaBreakbeatScience_WhoIsIt",
+        "Audio/TheDistricts_Vermont",
+        "Audio/TheScarletBrand_LesFleursDuMal",
+        "Audio/TheSoSoGlos_Emergency",
+        "Audio/Wolf_DieBekherte",
     ]
 
     #: Folder to test wavs
     test_wavs = [
-        'Audio/MusicDelta_FunkJazz',
-        'Audio/Phoenix_LarkOnTheStrandDrummondCastle',
-        'Audio/MatthewEntwistle_TheArch',
-        'Audio/SecretMountains_HighHorse',
-        'Audio/Snowmine_Curfews',
-        'Audio/StevenClark_Bounty',
-        'Audio/TablaBreakbeatScience_Animoog',
-        'Audio/ClaraBerryAndWooldog_AirTraffic',
-        'Audio/MusicDelta_Rockabilly',
-        'Audio/JoelHelander_Definition'
+        "Audio/MusicDelta_FunkJazz",
+        "Audio/Phoenix_LarkOnTheStrandDrummondCastle",
+        "Audio/MatthewEntwistle_TheArch",
+        "Audio/SecretMountains_HighHorse",
+        "Audio/Snowmine_Curfews",
+        "Audio/StevenClark_Bounty",
+        "Audio/TablaBreakbeatScience_Animoog",
+        "Audio/ClaraBerryAndWooldog_AirTraffic",
+        "Audio/MusicDelta_Rockabilly",
+        "Audio/JoelHelander_Definition",
     ]
 
     #: Folder to train label files

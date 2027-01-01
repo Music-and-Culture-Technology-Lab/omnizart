@@ -39,6 +39,7 @@ logger = get_logger("Vocal Contour")
 
 class VocalContourTranscription(BaseTranscription):
     """Application class for vocal-contour transcription."""
+
     def __init__(self, conf_path=None):
         super().__init__(VocalContourSettings, conf_path=conf_path)
 
@@ -75,7 +76,7 @@ class VocalContourTranscription(BaseTranscription):
             input_audio,
             hop=model_settings.feature.hop_size,
             win_size=model_settings.feature.window_size,
-            down_fs=model_settings.feature.sampling_rate
+            down_fs=model_settings.feature.sampling_rate,
         )
 
         logger.info("Predicting...")
@@ -131,25 +132,19 @@ class VocalContourTranscription(BaseTranscription):
         logger.info("Output testing feature to %s", test_feat_out_path)
 
         dataset_type = resolve_dataset_type(
-            dataset_path,
-            keywords={"mir-1k": "mir1k", "mir1k": "mir1k", "medleydb": "medleydb"}
+            dataset_path, keywords={"mir-1k": "mir1k", "mir1k": "mir1k", "medleydb": "medleydb"}
         )
         if dataset_type is None:
             logger.warning(
-                "The given path %s does not match any built-in processable dataset. Do nothing...",
-                dataset_path
+                "The given path %s does not match any built-in processable dataset. Do nothing...", dataset_path
             )
             return
 
         logger.info("Inferred dataset type: %s", dataset_type)
-        struct = {
-            "mir1k": d_struct.MIR1KStructure,
-            "medleydb": d_struct.MedleyDBStructure
-        }[dataset_type]
-        label_extractor = {
-            "mir1k": lextor.MIR1KlabelExtraction,
-            "medleydb": lextor.MedleyDBLabelExtraction
-        }[dataset_type]
+        struct = {"mir1k": d_struct.MIR1KStructure, "medleydb": d_struct.MedleyDBStructure}[dataset_type]
+        label_extractor = {"mir1k": lextor.MIR1KlabelExtraction, "medleydb": lextor.MedleyDBLabelExtraction}[
+            dataset_type
+        ]
 
         train_data_pair = struct.get_train_data_pair(dataset_path=dataset_path)
         logger.info(
@@ -209,13 +204,13 @@ class VocalContourTranscription(BaseTranscription):
         train_dataset = VocalContourDatasetLoader(
             feature_files=train_feat_files,
             num_samples=settings.training.batch_size * settings.training.steps,
-            timesteps=settings.training.timesteps
+            timesteps=settings.training.timesteps,
         ).get_dataset(settings.training.batch_size, output_types=output_types)
 
         val_dataset = VocalContourDatasetLoader(
             feature_files=val_feat_files,
             num_samples=settings.training.val_batch_size * settings.training.val_steps,
-            timesteps=settings.training.timesteps
+            timesteps=settings.training.timesteps,
         ).get_dataset(settings.training.val_batch_size, output_types=output_types)
 
         if input_model_path is None:
@@ -225,7 +220,7 @@ class VocalContourTranscription(BaseTranscription):
             model = semantic_segmentation(
                 multi_grid_layer_n=1, feature_num=384, ch_num=1, timesteps=settings.training.timesteps
             )
-        model.compile(optimizer="adam", loss=focal_loss, metrics=['accuracy'])
+        model.compile(optimizer="adam", loss=focal_loss, metrics=["accuracy"])
 
         logger.info("Resolving model output path")
         if model_name is None:
@@ -242,7 +237,7 @@ class VocalContourTranscription(BaseTranscription):
         logger.info("Constructing callbacks")
         callbacks = [
             EarlyStopping(patience=settings.training.early_stop),
-            ModelCheckpoint(model_save_path, save_weights_only=True)
+            ModelCheckpoint(model_save_path, save_weights_only=True),
         ]
         logger.info("Callback list: %s", callbacks)
 
@@ -254,7 +249,7 @@ class VocalContourTranscription(BaseTranscription):
             epochs=settings.training.epoch,
             steps=settings.training.steps,
             val_steps=settings.training.val_steps,
-            callbacks=callbacks
+            callbacks=callbacks,
         )
 
         return model_save_path, history
@@ -277,7 +272,7 @@ def _parallel_feature_extraction(data_pair, out_path, label_extractor, feat_sett
     feat_extract_params = {
         "hop": feat_settings.hop_size,
         "down_fs": feat_settings.sampling_rate,
-        "win_size": feat_settings.window_size
+        "win_size": feat_settings.window_size,
     }
 
     iters = enumerate(
@@ -289,7 +284,7 @@ def _parallel_feature_extraction(data_pair, out_path, label_extractor, feat_sett
             chunk_size=num_threads,
             label_extractor=label_extractor,
             t_unit=feat_settings.hop_size,
-            **feat_extract_params
+            **feat_extract_params,
         )
     )
 
@@ -346,14 +341,9 @@ class VocalContourDatasetLoader(BaseDatasetLoader):
     label:
         Coressponding labels.
     """
+
     def __init__(
-        self,
-        feature_folder=None,
-        feature_files=None,
-        num_samples=100,
-        timesteps=128,
-        channels=0,
-        feature_num=384
+        self, feature_folder=None, feature_files=None, num_samples=100, timesteps=128, channels=0, feature_num=384
     ):
         super().__init__(
             feature_folder=feature_folder, feature_files=feature_files, num_samples=num_samples, slice_hop=timesteps
@@ -383,13 +373,13 @@ class VocalContourDatasetLoader(BaseDatasetLoader):
         feat = self.hdf_refs[hdf_name]["feature"]
         feat = feat[:, :, self.channels]
         feat = self._pad(feat)
-        feat = feat[slice_start:slice_start + self.slice_hop]
+        feat = feat[slice_start : slice_start + self.slice_hop]
         return feat.reshape(self.timesteps, self.feature_num, 1)
 
     def _get_label(self, hdf_name, slice_start):
         label = self.hdf_refs[hdf_name]["label"]
         label = self._pad(label)
-        label = label[slice_start:slice_start + self.slice_hop]
+        label = label[slice_start : slice_start + self.slice_hop]
         return to_categorical(label, num_classes=2)
 
     def _pre_yield(self, feature, label):

@@ -61,7 +61,7 @@ def extract_patch_cqt(
         audio_path,
         sampling_rate=sampling_rate,
         num_threads=beat_tracker_num_threads,
-        parallel_workers=beat_tracker_parallel_workers
+        parallel_workers=beat_tracker_parallel_workers,
     )
 
     m_beat_cqt_patch_list = []
@@ -91,12 +91,12 @@ def extract_chord_chroma(audio_path, segment_width=21, segment_hop=5, num_steps=
 
     pad_size = segment_width // 2
     chroma_pad = np.pad(chroma, ((pad_size, pad_size), (0, 0)), constant_values=0)
-    segments = np.array([
-        chroma_pad[i-pad_size:i+pad_size+1] for i in range(pad_size, pad_size+len(chroma), segment_hop)
-    ])
+    segments = np.array(
+        [chroma_pad[i - pad_size : i + pad_size + 1] for i in range(pad_size, pad_size + len(chroma), segment_hop)]
+    )
     segments = segments.reshape([-1, segment_width * chroma.shape[1]])
 
-    pad_size = 0 if len(segments)/num_steps == 0 else num_steps - len(segments)%num_steps
+    pad_size = 0 if len(segments) / num_steps == 0 else num_steps - len(segments) % num_steps
     if pad_size != 0:
         segments = np.pad(segments, ((0, pad_size), (0, 0)), "constant", constant_values=0)
 

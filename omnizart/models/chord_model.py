@@ -21,6 +21,7 @@ class FeedForward(tf.keras.layers.Layer):
     dropout_rate: float
         Dropout rate of all dropout layers.
     """
+
     def __init__(self, n_units=[2048, 512], activation_func="relu", dropout_rate=0):
         super().__init__()
 
@@ -43,11 +44,7 @@ class FeedForward(tf.keras.layers.Layer):
     def get_config(self):
         config = super().get_config().copy()
         config.update(
-            {
-                "activation_func": self.activation_func,
-                "n_units": self.n_units,
-                "dropout_rate": self.dropout_rate
-            }
+            {"activation_func": self.activation_func, "n_units": self.n_units, "dropout_rate": self.dropout_rate}
         )
         return config
 
@@ -70,6 +67,7 @@ class EncodeSegmentTime(tf.keras.layers.Layer):
     dropout_rate: float
         Dropout rate of all dropout layers.
     """
+
     def __init__(self, n_units=512, dropout_rate=0, n_steps=100, freq_size=24, segment_width=21):
         super().__init__()
 
@@ -85,7 +83,7 @@ class EncodeSegmentTime(tf.keras.layers.Layer):
             activation_func="relu",
             relative_position=True,
             max_dist=4,
-            dropout_rate=dropout_rate
+            dropout_rate=dropout_rate,
         )
         self.feed_forward = FeedForward(n_units=[freq_size * 4, freq_size], dropout_rate=dropout_rate)
         self.dropout = tf.keras.layers.Dropout(dropout_rate)
@@ -98,9 +96,13 @@ class EncodeSegmentTime(tf.keras.layers.Layer):
 
         # output dim: [batch_size*n_steps, segment_width, tonal_size]
         inp_permute = tf.transpose(a=inp_reshape, perm=[0, 2, 1])
-        inp_permute += positional_encoding(
-            batch_size=shape_list(inp_permute)[0], timesteps=self.segment_width, n_units=self.freq_size
-        ) * 0.01 + 0.01
+        inp_permute += (
+            positional_encoding(
+                batch_size=shape_list(inp_permute)[0], timesteps=self.segment_width, n_units=self.freq_size
+            )
+            * 0.01
+            + 0.01
+        )
 
         attn_output = self.attn_layer(q=inp_permute, k=inp_permute, v=inp_permute)
         forward_output = self.feed_forward(attn_output)
@@ -121,7 +123,7 @@ class EncodeSegmentTime(tf.keras.layers.Layer):
                 "n_units": self.n_units,
                 "dropout_rate": self.dropout_rate,
                 "freq_size": self.freq_size,
-                "segment_width": self.segment_width
+                "segment_width": self.segment_width,
             }
         )
         return config
@@ -145,6 +147,7 @@ class EncodeSegmentFrequency(tf.keras.layers.Layer):
     dropout_rate: float
         Dropout rate of all dropout layers.
     """
+
     def __init__(self, n_units=512, dropout_rate=0, n_steps=100, freq_size=24, segment_width=21):
         super().__init__()
 
@@ -160,7 +163,7 @@ class EncodeSegmentFrequency(tf.keras.layers.Layer):
             activation_func="relu",
             relative_position=False,
             max_dist=4,
-            dropout_rate=dropout_rate
+            dropout_rate=dropout_rate,
         )
         self.feed_forward = FeedForward(n_units=[segment_width * 4, segment_width], dropout_rate=dropout_rate)
         self.dropout = tf.keras.layers.Dropout(dropout_rate)
@@ -169,9 +172,13 @@ class EncodeSegmentFrequency(tf.keras.layers.Layer):
 
     def call(self, inp):
         inp_reshape = tf.reshape(inp, [-1, self.freq_size, self.segment_width])
-        inp_reshape += positional_encoding(
-            batch_size=shape_list(inp_reshape)[0], timesteps=self.freq_size, n_units=self.segment_width
-        ) * 0.01 + 0.01
+        inp_reshape += (
+            positional_encoding(
+                batch_size=shape_list(inp_reshape)[0], timesteps=self.freq_size, n_units=self.segment_width
+            )
+            * 0.01
+            + 0.01
+        )
 
         attn_output = self.attn_layer(q=inp_reshape, k=inp_reshape, v=inp_reshape)
         forward_output = self.feed_forward(attn_output)
@@ -191,7 +198,7 @@ class EncodeSegmentFrequency(tf.keras.layers.Layer):
                 "n_units": self.n_units,
                 "dropout_rate": self.dropout_rate,
                 "freq_size": self.freq_size,
-                "segment_width": self.segment_width
+                "segment_width": self.segment_width,
             }
         )
         return config
@@ -207,7 +214,7 @@ def chord_block_compression(hidden_states, chord_changes):
 
     segment_mean_pad = lambda x: tf.pad(  # pylint: disable=E1123,E1120
         tensor=tf.math.segment_mean(data=x[0], segment_ids=x[1]),
-        paddings=tf.convert_to_tensor([[0, max_steps - x[2]], [0, 0]])
+        paddings=tf.convert_to_tensor([[0, max_steps - x[2]], [0, 0]]),
     )
     chord_blocks = tf.map_fn(segment_mean_pad, (hidden_states, block_ids, num_blocks), dtype=tf.float32)
     return chord_blocks, block_ids
@@ -251,6 +258,7 @@ class Encoder(tf.keras.layers.Layer):
     **kwargs:
         Other keyword parameters that will be passed to initialize keras.layers.Layer.
     """
+
     def __init__(
         self,
         dropout_rate=0,
@@ -259,7 +267,7 @@ class Encoder(tf.keras.layers.Layer):
         enc_input_emb_size=512,
         freq_size=24,
         segment_width=21,
-        **kwargs
+        **kwargs,
     ):
         super().__init__(**kwargs)
 
@@ -276,12 +284,10 @@ class Encoder(tf.keras.layers.Layer):
             dropout_rate=dropout_rate,
             n_steps=n_steps,
             freq_size=freq_size,
-            segment_width=segment_width
+            segment_width=segment_width,
         )
         self.attn_layers = [
-            MultiHeadAttention(
-                n_units=enc_input_emb_size, n_heads=8, max_dist=16, dropout_rate=dropout_rate
-            )
+            MultiHeadAttention(n_units=enc_input_emb_size, n_heads=8, max_dist=16, dropout_rate=dropout_rate)
             for _ in range(num_attn_blocks)
         ]
         self.ff_layers = [
@@ -320,7 +326,7 @@ class Encoder(tf.keras.layers.Layer):
                 "num_attn_blocks": self.num_attn_blocks,
                 "dropout_rate": self.dropout_rate,
                 "freq_size": self.freq_size,
-                "segment_width": self.segment_width
+                "segment_width": self.segment_width,
             }
         )
         return config
@@ -350,6 +356,7 @@ class Decoder(tf.keras.layers.Layer):
     **kwargs:
         Other keyword parameters that will be passed to initialize keras.layers.Layer.
     """
+
     def __init__(
         self,
         out_classes=26,
@@ -359,7 +366,7 @@ class Decoder(tf.keras.layers.Layer):
         dec_input_emb_size=512,
         freq_size=24,
         segment_width=21,
-        **kwargs
+        **kwargs,
     ):
         super().__init__(**kwargs)
 
@@ -376,7 +383,7 @@ class Decoder(tf.keras.layers.Layer):
             dropout_rate=dropout_rate,
             n_steps=n_steps,
             freq_size=freq_size,
-            segment_width=segment_width
+            segment_width=segment_width,
         )
         self.attn_layers_1 = [
             MultiHeadAttention(
@@ -385,7 +392,7 @@ class Decoder(tf.keras.layers.Layer):
                 relative_position=True,
                 max_dist=16,
                 self_mask=False,
-                dropout_rate=dropout_rate
+                dropout_rate=dropout_rate,
             )
             for _ in range(num_attn_blocks)
         ]
@@ -396,13 +403,11 @@ class Decoder(tf.keras.layers.Layer):
                 relative_position=False,
                 max_dist=16,
                 self_mask=False,
-                dropout_rate=dropout_rate
+                dropout_rate=dropout_rate,
             )
             for _ in range(num_attn_blocks)
         ]
-        self.ff_layers = [
-            FeedForward(n_units=[dec_input_emb_size * 4, dec_input_emb_size], dropout_rate=dropout_rate)
-        ]
+        self.ff_layers = [FeedForward(n_units=[dec_input_emb_size * 4, dec_input_emb_size], dropout_rate=dropout_rate)]
         self.dropout = tf.keras.layers.Dropout(dropout_rate)
         self.out_dense = tf.keras.layers.Dense(out_classes)
 
@@ -441,7 +446,7 @@ class Decoder(tf.keras.layers.Layer):
                 "out_classes": self.out_classes,
                 "dropout_rate": self.dropout_rate,
                 "freq_size": self.freq_size,
-                "segment_width": self.segment_width
+                "segment_width": self.segment_width,
             }
         )
         return config
@@ -488,6 +493,7 @@ class ChordModel(tf.keras.Model):  # pylint: disable=R0901
     omnizart.chord.app.chord_loss_func:
         The customized loss computation function.
     """
+
     def __init__(
         self,
         num_enc_attn_blocks=2,
@@ -500,7 +506,7 @@ class ChordModel(tf.keras.Model):  # pylint: disable=R0901
         dec_input_emb_size=512,
         dropout_rate=0,
         annealing_rate=1.1,
-        **kwargs
+        **kwargs,
     ):
         super().__init__(**kwargs)
 
@@ -522,7 +528,7 @@ class ChordModel(tf.keras.Model):  # pylint: disable=R0901
             n_steps=n_steps,
             enc_input_emb_size=enc_input_emb_size,
             freq_size=freq_size,
-            segment_width=segment_width
+            segment_width=segment_width,
         )
         self.decoder = Decoder(
             num_attn_blocks=num_dec_attn_blocks,
@@ -531,7 +537,7 @@ class ChordModel(tf.keras.Model):  # pylint: disable=R0901
             n_steps=n_steps,
             dec_input_emb_size=dec_input_emb_size,
             freq_size=freq_size,
-            segment_width=segment_width
+            segment_width=segment_width,
         )
 
         self.loss_tracker = tf.keras.metrics.Mean(name="loss")
@@ -600,16 +606,13 @@ class ChordModel(tf.keras.Model):  # pylint: disable=R0901
         return result
 
     def get_config(self):
-        config = {
-            "encoder": self.encoder,
-            "decoder": self.decoder,
-            "loss_tracker": self.loss_tracker
-        }
+        config = {"encoder": self.encoder, "decoder": self.decoder, "loss_tracker": self.loss_tracker}
         return config
 
 
 class ReduceSlope(tf.keras.callbacks.Callback):
     """Custom keras callback for reducing slope value after each epoch."""
+
     def on_epoch_end(self, epoch, logs=None):
         self.model.step_in_slope()
 

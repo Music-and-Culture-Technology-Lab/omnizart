@@ -3,6 +3,7 @@
 Parse settings into pre-defined classes, similar to the 'view model'
 concept in MVVC, and instead of access values key by key.
 """
+
 # pylint: disable=R0903,C0115
 import os
 
@@ -27,6 +28,7 @@ class Settings:
 @json_serializable(key_path="./General", value_path="./Value")
 class MusicSettings(Settings):
     """Hello"""
+
     default_setting_file: str = "music.yaml"
 
     def __init__(self, conf_path=None):
@@ -230,26 +232,26 @@ class VocalContourSettings(Settings):
         super().__init__(conf_path=conf_path)
 
     @json_serializable(key_path="./Settings", value_path="./Value")
-    class VocalContourFeature():
+    class VocalContourFeature:
         def __init__(self):
             self.hop_size: float = None
             self.sampling_rate: int = None
             self.window_size: int = None
 
     @json_serializable(key_path="./Settings", value_path="./Value")
-    class VocalContourDataset():
+    class VocalContourDataset:
         def __init__(self):
             self.save_path: str = None
             self.feature_save_path: str = None
 
     @json_serializable(key_path="./Settings", value_path="./Value")
-    class VocalContourModel():
+    class VocalContourModel:
         def __init__(self):
             self.save_prefix: str = None
             self.save_path: str = None
 
     @json_serializable(key_path="./Settings", value_path="./Value")
-    class VocalContourTraining():
+    class VocalContourTraining:
         def __init__(self):
             self.epoch: int = None
             self.early_stop: int = None

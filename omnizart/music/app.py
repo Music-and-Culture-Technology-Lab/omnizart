@@ -23,7 +23,11 @@ from omnizart.models.u_net import MultiHeadAttention, semantic_segmentation, sem
 from omnizart.music.inference import multi_inst_note_inference
 from omnizart.music.prediction import predict
 from omnizart.music.labels import (
-    LabelType, MaestroLabelExtraction, MapsLabelExtraction, MusicNetLabelExtraction, PopLabelExtraction
+    LabelType,
+    MaestroLabelExtraction,
+    MapsLabelExtraction,
+    MusicNetLabelExtraction,
+    PopLabelExtraction,
 )
 from omnizart.music.losses import focal_loss, smooth_loss
 from omnizart.base import BaseTranscription, BaseDatasetLoader
@@ -44,12 +48,13 @@ class MusicTranscription(BaseTranscription):
     Inherited from the BaseTranscription class to make sure everything
     needed got override.
     """
+
     def __init__(self, conf_path=None):
         super().__init__(MusicSettings, conf_path=conf_path)
         self.mode_inst_mapping = {
             "Piano": MUSICNET_INSTRUMENT_PROGRAMS,
             "Stream": MUSICNET_INSTRUMENT_PROGRAMS,
-            "Pop": POP_INSTRUMENT_PROGRAMES
+            "Pop": POP_INSTRUMENT_PROGRAMES,
         }
         self.label_trans_mode_mapping = {
             "note": "Piano",
@@ -58,7 +63,7 @@ class MusicTranscription(BaseTranscription):
             "note-stream": "Stream",
             "frame-stream": "Stream",
             "true-frame-stream": "Stream",
-            "pop-note-stream": "Pop"
+            "pop-note-stream": "Pop",
         }
         self.custom_objects = {"MultiHeadAttention": MultiHeadAttention}
 
@@ -105,7 +110,7 @@ class MusicTranscription(BaseTranscription):
             g=model_settings.feature.gamma,
             bin_per_octave=model_settings.feature.bins_per_octave,
             harmonic_num=model_settings.feature.harmonic_number,
-            harmonic=model_settings.feature.harmonic
+            harmonic=model_settings.feature.harmonic,
         )
 
         logger.info("Predicting...")
@@ -162,12 +167,11 @@ class MusicTranscription(BaseTranscription):
 
         dataset_type = resolve_dataset_type(
             dataset_path,
-            keywords={"maps": "maps", "musicnet": "musicnet", "maestro": "maestro", "rhythm": "pop", "pop": "pop"}
+            keywords={"maps": "maps", "musicnet": "musicnet", "maestro": "maestro", "rhythm": "pop", "pop": "pop"},
         )
         if dataset_type is None:
             logger.warning(
-                "The given path %s does not match any built-in processable dataset. Do nothing...",
-                dataset_path
+                "The given path %s does not match any built-in processable dataset. Do nothing...", dataset_path
             )
             return
         logger.info("Inferred dataset type: %s", dataset_type)
@@ -177,13 +181,13 @@ class MusicTranscription(BaseTranscription):
             "maps": d_struct.MapsStructure,
             "musicnet": d_struct.MusicNetStructure,
             "maestro": d_struct.MaestroStructure,
-            "pop": d_struct.PopStructure
+            "pop": d_struct.PopStructure,
         }[dataset_type]
         label_extractor = {
             "maps": MapsLabelExtraction,
             "musicnet": MusicNetLabelExtraction,
             "maestro": MaestroLabelExtraction,
-            "pop": PopLabelExtraction
+            "pop": PopLabelExtraction,
         }[dataset_type]
 
         # Fetching wav files
@@ -201,7 +205,7 @@ class MusicTranscription(BaseTranscription):
         logger.info(
             "Start extract the feature of the dataset %s. "
             "This may take time to finish and affect the computer's performance.",
-            dataset_type.title()
+            dataset_type.title(),
         )
         logger.info("Extracting training feature")
         _parallel_feature_extraction(train_wav_files, train_feat_out_path, settings.feature, num_threads=num_threads)
@@ -268,47 +272,42 @@ class MusicTranscription(BaseTranscription):
         output_types = (tf.float32, tf.float32)
         output_shapes = (
             (settings.training.timesteps, settings.training.feature_num, len(settings.training.channels)),
-            (settings.training.timesteps, settings.training.feature_num, l_type.get_out_classes())
+            (settings.training.timesteps, settings.training.feature_num, l_type.get_out_classes()),
         )
         train_dataset = MusicDatasetLoader(
-                l_type.get_conversion_func(),
-                feature_files=train_feat_files,
-                num_samples=settings.training.epoch * settings.training.batch_size * settings.training.steps,
-                timesteps=settings.training.timesteps,
-                channels=[FEATURE_NAME_TO_NUMBER[ch_name] for ch_name in settings.training.channels],
-                feature_num=settings.training.feature_num
-            ) \
-            .get_dataset(settings.training.batch_size, output_types=output_types, output_shapes=output_shapes)
+            l_type.get_conversion_func(),
+            feature_files=train_feat_files,
+            num_samples=settings.training.epoch * settings.training.batch_size * settings.training.steps,
+            timesteps=settings.training.timesteps,
+            channels=[FEATURE_NAME_TO_NUMBER[ch_name] for ch_name in settings.training.channels],
+            feature_num=settings.training.feature_num,
+        ).get_dataset(settings.training.batch_size, output_types=output_types, output_shapes=output_shapes)
         val_dataset = MusicDatasetLoader(
-                l_type.get_conversion_func(),
-                feature_files=val_feat_files,
-                num_samples=settings.training.epoch * settings.training.val_batch_size * settings.training.val_steps,
-                timesteps=settings.training.timesteps,
-                channels=[FEATURE_NAME_TO_NUMBER[ch_name] for ch_name in settings.training.channels],
-                feature_num=settings.training.feature_num
-            ) \
-            .get_dataset(settings.training.val_batch_size, output_types=output_types, output_shapes=output_shapes)
+            l_type.get_conversion_func(),
+            feature_files=val_feat_files,
+            num_samples=settings.training.epoch * settings.training.val_batch_size * settings.training.val_steps,
+            timesteps=settings.training.timesteps,
+            channels=[FEATURE_NAME_TO_NUMBER[ch_name] for ch_name in settings.training.channels],
+            feature_num=settings.training.feature_num,
+        ).get_dataset(settings.training.val_batch_size, output_types=output_types, output_shapes=output_shapes)
 
         if input_model_path is None:
             logger.info("Creating new model with type: %s", settings.model.model_type)
-            model_func = {
-                "aspp": semantic_segmentation,
-                "attn": semantic_segmentation_attn
-            }[settings.model.model_type]
+            model_func = {"aspp": semantic_segmentation, "attn": semantic_segmentation_attn}[settings.model.model_type]
             model = model_func(
                 timesteps=settings.training.timesteps,
                 out_class=l_type.get_out_classes(),
-                ch_num=len(settings.training.channels)
+                ch_num=len(settings.training.channels),
             )
 
         logger.info("Compiling model with loss function type: %s", settings.training.loss_function)
         loss_func = {
             "smooth": lambda y, x: smooth_loss(y, x, gamma=0.25, total_chs=l_type.get_out_classes()),
             "focal": focal_loss,
-            "bce": tf.keras.losses.BinaryCrossentropy(label_smoothing=0.1)
+            "bce": tf.keras.losses.BinaryCrossentropy(label_smoothing=0.1),
         }[settings.training.loss_function]
         optim = tf.keras.optimizers.Adam(learning_rate=1e-3)
-        model.compile(optimizer=optim, loss=loss_func, metrics=['accuracy'])
+        model.compile(optimizer=optim, loss=loss_func, metrics=["accuracy"])
 
         logger.info("Resolving model output path")
         if model_name is None:
@@ -322,10 +321,11 @@ class MusicTranscription(BaseTranscription):
 
         logger.info("Constructing callbacks")
         callbacks = [
-            tf.keras.callbacks.EarlyStopping(patience=settings.training.early_stop, monitor='val_acc'),
-            tf.keras.callbacks.ModelCheckpoint(model_save_path, monitor='val_accuracy'),
+            tf.keras.callbacks.EarlyStopping(patience=settings.training.early_stop, monitor="val_acc"),
+            tf.keras.callbacks.ModelCheckpoint(model_save_path, monitor="val_accuracy"),
             tf.keras.callbacks.LearningRateScheduler(
-                lambda epoch, lr: lr_scheduler(epoch, lr, update_after=3, dec_every=3, dec_rate=0.25))
+                lambda epoch, lr: lr_scheduler(epoch, lr, update_after=3, dec_every=3, dec_rate=0.25)
+            ),
         ]
         logger.info("Callback list: %s", callbacks)
 
@@ -336,7 +336,7 @@ class MusicTranscription(BaseTranscription):
             epochs=settings.training.epoch,
             steps_per_epoch=settings.training.steps,
             validation_steps=settings.training.val_steps,
-            callbacks=callbacks
+            callbacks=callbacks,
         )
         return model_save_path, history
 
@@ -350,7 +350,7 @@ def _parallel_feature_extraction(audio_list, out_path, feat_settings, num_thread
         "tc": feat_settings.time_center,
         "g": feat_settings.gamma,
         "bin_per_octave": feat_settings.bins_per_octave,
-        "harmonic_num": feat_settings.harmonic_number
+        "harmonic_num": feat_settings.harmonic_number,
     }
 
     iters = enumerate(
@@ -361,7 +361,7 @@ def _parallel_feature_extraction(audio_list, out_path, feat_settings, num_thread
             use_thread=True,
             chunk_size=num_threads,
             harmonic=feat_settings.harmonic,
-            **feat_extract_params
+            **feat_extract_params,
         )
     )
     for idx, (feature, audio_idx) in iters:
@@ -424,6 +424,7 @@ class MusicDatasetLoader(BaseDatasetLoader):
     label:
         Corresponding labels.
     """
+
     def __init__(
         self,
         label_conversion_func,
@@ -432,7 +433,7 @@ class MusicDatasetLoader(BaseDatasetLoader):
         num_samples=100,
         timesteps=128,
         channels=[1, 3],
-        feature_num=352
+        feature_num=352,
     ):
         super().__init__(
             feature_folder=feature_folder, feature_files=feature_files, num_samples=num_samples, slice_hop=timesteps
@@ -456,14 +457,14 @@ class MusicDatasetLoader(BaseDatasetLoader):
         diff = feature_num - ori_feature_num.shape[1]
         pad_b = diff // 2
         pad_t = diff - pad_b
-        self.pad = ((pad_b != 0) or (pad_t != 0))
+        self.pad = (pad_b != 0) or (pad_t != 0)
         self.pad_shape = ((0, 0), (pad_b, pad_t), (0, 0))
 
     def _get_feature(self, hdf_name, slice_start):
         feat = self.hdf_refs[hdf_name]["feature"]
         container = []
         for ch in self.channels:
-            container.append(feat[slice_start:slice_start + self.slice_hop, :, ch].squeeze())
+            container.append(feat[slice_start : slice_start + self.slice_hop, :, ch].squeeze())
         feat = np.dstack(container)
         # feat = feat[slice_start:slice_start + self.slice_hop, :, self.channels].squeeze()
         if self.pad:
@@ -471,7 +472,7 @@ class MusicDatasetLoader(BaseDatasetLoader):
         return feat
 
     def _get_label(self, hdf_name, slice_start):
-        ll = self.pkls[hdf_name][slice_start:slice_start + self.slice_hop]
+        ll = self.pkls[hdf_name][slice_start : slice_start + self.slice_hop]
         label = self.conv_func(ll)
         if self.pad:
             label = np.pad(label, self.pad_shape, constant_values=0)
@@ -507,9 +508,9 @@ class MusicDatasetLoader(BaseDatasetLoader):
 
 
 class Entropy(tf.keras.metrics.Metric):
-    def __init__(self, name='entropy', **kwargs):
+    def __init__(self, name="entropy", **kwargs):
         super().__init__(name=name, **kwargs)
-        self.ent = self.add_weight(name='entropy', initializer='zeros')
+        self.ent = self.add_weight(name="entropy", initializer="zeros")
 
     def update_state(self, y_true, y_pred, sample_weight=None):
         prob = tf.math.sigmoid(y_pred)

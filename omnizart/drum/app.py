@@ -28,17 +28,13 @@ logger = get_logger("Drum Transcription")
 
 class DrumTranscription(BaseTranscription):
     """Application class for drum transcriptions."""
+
     def __init__(self):
         super().__init__(DrumSettings)
         self.custom_objects = {"ConvSN2D": ConvSN2D}
 
     def transcribe(
-        self,
-        input_audio,
-        model_path=None,
-        output="./",
-        beat_tracker_num_threads=3,
-        beat_tracker_parallel_workers=3
+        self, input_audio, model_path=None, output="./", beat_tracker_num_threads=3, beat_tracker_parallel_workers=3
     ):
         """Transcribe drum in the audio.
 
@@ -78,7 +74,7 @@ class DrumTranscription(BaseTranscription):
         patch_cqt_feature, mini_beat_arr = extract_patch_cqt(
             input_audio,
             beat_tracker_num_threads=beat_tracker_num_threads,
-            beat_tracker_parallel_workers=beat_tracker_parallel_workers
+            beat_tracker_parallel_workers=beat_tracker_parallel_workers,
         )
 
         # Load model configurations
@@ -95,7 +91,7 @@ class DrumTranscription(BaseTranscription):
             mini_beat_arr,
             bass_drum_th=model_settings.inference.bass_drum_th,
             snare_th=model_settings.inference.snare_th,
-            hihat_th=model_settings.inference.hihat_th
+            hihat_th=model_settings.inference.hihat_th,
         )
 
         self._output_midi(output=output, input_audio=input_audio, midi=midi)
@@ -143,18 +139,14 @@ class DrumTranscription(BaseTranscription):
             "Start extract training feature of the dataset. "
             "This may take time to finish and affect the computer's performance"
         )
-        _parallel_feature_extraction_v2(
-            train_data_pair, train_feat_out_path, settings.feature, num_threads=num_threads
-        )
+        _parallel_feature_extraction_v2(train_data_pair, train_feat_out_path, settings.feature, num_threads=num_threads)
 
         test_data_pair = struct.get_test_data_pair(dataset_path=dataset_path)
         logger.info(
             "Start extract testing feature of the dataset. "
             "This may take time to finish and affect the computer's performance"
         )
-        _parallel_feature_extraction_v2(
-            test_data_pair, test_feat_out_path, settings.feature, num_threads=num_threads
-        )
+        _parallel_feature_extraction_v2(test_data_pair, test_feat_out_path, settings.feature, num_threads=num_threads)
 
         # Writing out the settings
         write_yaml(settings.to_json(), jpath(train_feat_out_path, ".success.yaml"))
@@ -195,22 +187,20 @@ class DrumTranscription(BaseTranscription):
         output_types = (tf.float32, tf.float32)
         output_shapes = ([120, 120, 4], [4, 13])
         train_dataset = PopDatasetLoader(
-                feature_files=train_feat_files,
-                num_samples=settings.training.epoch * settings.training.batch_size * settings.training.steps
-            ) \
-            .get_dataset(settings.training.batch_size, output_types=output_types, output_shapes=output_shapes)
+            feature_files=train_feat_files,
+            num_samples=settings.training.epoch * settings.training.batch_size * settings.training.steps,
+        ).get_dataset(settings.training.batch_size, output_types=output_types, output_shapes=output_shapes)
         val_dataset = PopDatasetLoader(
-                feature_files=val_feat_files,
-                num_samples=settings.training.epoch * settings.training.val_batch_size * settings.training.val_steps
-            ) \
-            .get_dataset(settings.training.val_batch_size, output_types=output_types, output_shapes=output_shapes)
+            feature_files=val_feat_files,
+            num_samples=settings.training.epoch * settings.training.val_batch_size * settings.training.val_steps,
+        ).get_dataset(settings.training.val_batch_size, output_types=output_types, output_shapes=output_shapes)
 
         if input_model_path is None:
             logger.info("Constructing new model")
             model = drum_model(
                 out_classes=13,
                 mini_beat_per_seg=settings.feature.mini_beat_per_segment,
-                res_block_num=settings.training.res_block_num
+                res_block_num=settings.training.res_block_num,
             )
 
         optimizer = tf.keras.optimizers.Adam(learning_rate=settings.training.init_learning_rate)
@@ -229,7 +219,7 @@ class DrumTranscription(BaseTranscription):
         logger.info("Constructing callbacks")
         callbacks = [
             tf.keras.callbacks.EarlyStopping(patience=settings.training.early_stop, monitor="val_loss"),
-            tf.keras.callbacks.ModelCheckpoint(model_save_path, monitor='val_accuracy')
+            tf.keras.callbacks.ModelCheckpoint(model_save_path, monitor="val_accuracy"),
         ]
         logger.info("Callback list: %s", callbacks)
 
@@ -242,7 +232,7 @@ class DrumTranscription(BaseTranscription):
             validation_steps=settings.training.val_steps,
             callbacks=callbacks,
             use_multiprocessing=True,
-            workers=8
+            workers=8,
         )
         return model_save_path, history
 
@@ -257,13 +247,13 @@ def _parallel_feature_extraction(wav_paths, label_paths, out_path, feat_settings
             use_thread=True,
             chunk_size=num_threads,
             label_path_mapping=label_path_mapping,
-            feat_settings=feat_settings
+            feat_settings=feat_settings,
         )
     )
     for idx, ((patch_cqt, m_beat_arr, label_128, label_13), audio_idx) in iters:
         audio = wav_paths[audio_idx]
         # print(f"Progress: {idx+1}/{len(wav_paths)} - {audio}" + " "*6, end="\r")
-        logger.info("Progress: %d/%d - %s", idx+1, len(wav_paths), audio)
+        logger.info("Progress: %d/%d - %s", idx + 1, len(wav_paths), audio)
 
         basename = os.path.basename(audio)
         filename, _ = os.path.splitext(basename)
@@ -300,14 +290,12 @@ def _parallel_feature_extraction_v2(data_pair, out_path, feat_settings, num_thre
         loop = asyncio.get_event_loop()
         tasks = []
         for chunk in range(num_threads):
-            wav_idx = num_threads*iter_idx + chunk
+            wav_idx = num_threads * iter_idx + chunk
             if wav_idx >= len(data_pair):
                 break
-            logger.info("%s/%s - %s", wav_idx+1, len(data_pair), data_pair[wav_idx][0])
+            logger.info("%s/%s - %s", wav_idx + 1, len(data_pair), data_pair[wav_idx][0])
             tasks.append(
-                loop.create_task(_async_all_in_one_extract(
-                    data_pair[wav_idx][0], data_pair[wav_idx][1], feat_settings
-                ))
+                loop.create_task(_async_all_in_one_extract(data_pair[wav_idx][0], data_pair[wav_idx][1], feat_settings))
             )
 
         group = asyncio.gather(*tasks, return_exceptions=True)
@@ -352,30 +340,26 @@ def _gen_wav_label_path_mapping(label_paths):
 
 class PopDatasetLoader(BaseDatasetLoader):
     """Pop dataset loader for training drum model."""
+
     def __init__(self, mini_beat_per_seg=4, feature_folder=None, feature_files=None, num_samples=100, slice_hop=1):
         super().__init__(
-            feature_folder=feature_folder,
-            feature_files=feature_files,
-            num_samples=num_samples,
-            slice_hop=slice_hop
+            feature_folder=feature_folder, feature_files=feature_files, num_samples=num_samples, slice_hop=slice_hop
         )
         self.mini_beat_per_seg = mini_beat_per_seg
 
     def _get_feature(self, hdf_name, slice_start):
-        feat = self.hdf_refs[hdf_name]["feature"][slice_start:slice_start + self.mini_beat_per_seg].squeeze()
+        feat = self.hdf_refs[hdf_name]["feature"][slice_start : slice_start + self.mini_beat_per_seg].squeeze()
         return np.transpose(feat, axes=[1, 2, 0])  # dim: 120 x 120 x mini_beat_per_seg
 
     def _get_label(self, hdf_name, slice_start):
-        label = self.hdf_refs["label"][slice_start:slice_start + self.mini_beat_per_seg].squeeze()
+        label = self.hdf_refs["label"][slice_start : slice_start + self.mini_beat_per_seg].squeeze()
         return label.T  # dim: 13 x mini_beat_per_seg
 
 
 def loss_func(target, pred, soft_loss_range=20):
-    recon_error = tf.abs(target*100 - pred)
+    recon_error = tf.abs(target * 100 - pred)
     recon_error_soft = tf.where(
-        recon_error <= soft_loss_range,
-        tf.zeros_like(recon_error),
-        recon_error - soft_loss_range
+        recon_error <= soft_loss_range, tf.zeros_like(recon_error), recon_error - soft_loss_range
     )
 
     recon_error_soft_reduced = tf.reduce_mean(recon_error_soft, axis=[0, 2])

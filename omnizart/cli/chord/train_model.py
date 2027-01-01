@@ -22,7 +22,7 @@ def train_model(
     batch_size,
     val_batch_size,
     early_stop,
-    learning_rate_decay
+    learning_rate_decay,
 ):
     """Train a new model or continue to train on a pre-trained model"""
     settings = ChordSettings()

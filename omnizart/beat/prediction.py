@@ -41,8 +41,8 @@ def create_batches(feature, timesteps, batch_size=8):
     pad_len += num_pad_batch * step_size + step_size
     new_feat = np.pad(feature, ((0, pad_len), (0, 0)))
 
-    batch_feat = [new_feat[idx:idx + timesteps] for idx in range(0, len(new_feat) - step_size, step_size)]
-    batches = [batch_feat[idx:idx + batch_size] for idx in range(0, len(batch_feat), batch_size)]
+    batch_feat = [new_feat[idx : idx + timesteps] for idx in range(0, len(new_feat) - step_size, step_size)]
+    batches = [batch_feat[idx : idx + batch_size] for idx in range(0, len(batch_feat), batch_size)]
     return np.array(batches)
 
 
@@ -56,7 +56,7 @@ def merge_batches(batch_pred):
     out = np.zeros(((batches * timesteps) // 2, feat_dim))
     for idx, pred_slice in enumerate(pred):
         start = idx * step_size
-        out[start:start + step_size] = pred_slice[pad_size:-pad_size]
+        out[start : start + step_size] = pred_slice[pad_size:-pad_size]
     return out
 
 

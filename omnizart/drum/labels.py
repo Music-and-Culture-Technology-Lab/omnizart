@@ -31,23 +31,18 @@ def extract_label(label_path, m_beat_arr):
     m_beat_range.append(start)
     m_beat_range.append(end)
     for idx, beat in enumerate(m_beat_arr[1:-1]):
-        end = beat + (m_beat_arr[idx+1] - beat) / 2
+        end = beat + (m_beat_arr[idx + 1] - beat) / 2
         m_beat_range.append(end)
     end = m_beat_arr[-1] + (m_beat_arr[-1] - m_beat_arr[-2]) / 2
     m_beat_range.append(end)
     m_beat_range = np.array(m_beat_range)
 
     midi = pretty_midi.PrettyMIDI(label_path)
-    notes = np.array([
-        [nn.start, nn.pitch]
-        for inst in midi.instruments
-        for nn in inst.notes
-        if inst.is_drum
-    ])
+    notes = np.array([[nn.start, nn.pitch] for inst in midi.instruments for nn in inst.notes if inst.is_drum])
     drum_track_ary = np.zeros([len(m_beat_arr), 128])
     for idx, beat in enumerate(m_beat_range[:-1]):
         for note in notes:
-            if beat <= note[0] < m_beat_range[idx+1]:
+            if beat <= note[0] < m_beat_range[idx + 1]:
                 drum_track_ary[idx, int(note[1])] = 1.0
     return drum_track_ary
 

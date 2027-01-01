@@ -5,6 +5,7 @@ from concurrent.futures import ProcessPoolExecutor
 
 import scipy
 import numpy as np
+
 # Monkeypatch madmom DBNDownBeatTrackingProcessor to fix NumPy 2.0 inhomogeneous shape issue
 # without modifying the virtual env
 try:
@@ -26,9 +27,7 @@ try:
         if not activations.any():
             return np.empty((0, 2))
         # (parallel) decoding of the activations with HMM
-        results = list(self.map(
-            madmom.features.downbeats._process_dbn, zip(self.hmms, it.repeat(activations))
-        ))
+        results = list(self.map(madmom.features.downbeats._process_dbn, zip(self.hmms, it.repeat(activations))))
         # choose the best HMM (highest log probability) - FIXED to avoid np.asarray inhomogeneous error
         best = np.argmax([r[1] for r in results])
         # the best path through the state space
@@ -67,8 +66,7 @@ try:
             # transitions are the points where the beat numbers change
             beats = np.nonzero(np.diff(beat_numbers))[0] + 1
         # return the beat positions (converted to seconds) and beat numbers
-        return np.vstack(((beats + first) / float(self.fps),
-                          beat_numbers[beats])).T
+        return np.vstack(((beats + first) / float(self.fps), beat_numbers[beats])).T
 
     madmom.features.downbeats.DBNDownBeatTrackingProcessor.process = patched_process
 except (ImportError, AttributeError):
@@ -102,17 +100,14 @@ class MadmomBeatTracking:
         Number of beat trackers to run in parallel. Set to 0 to run them one after another.
         No child process is spawned only when this is 0 and ``num_threads`` is 1.
     """
+
     def __init__(self, num_threads=3, parallel_workers=3):
         self.num_threads = num_threads
         self.parallel_workers = parallel_workers
 
     def _get_dbn_down_beat(self, audio_data_in1, min_bpm_in=50, max_bpm_in=230):
         proccesor = DBNDownBeatTrackingProcessor(
-            beats_per_bar=[3, 4, 5, 6, 7],
-            min_bpm=min_bpm_in,
-            max_bpm=max_bpm_in,
-            fps=100,
-            num_threads=self.num_threads
+            beats_per_bar=[3, 4, 5, 6, 7], min_bpm=min_bpm_in, max_bpm=max_bpm_in, fps=100, num_threads=self.num_threads
         )
         action = RNNDownBeatProcessor(num_threads=self.num_threads)(audio_data_in1)
         return proccesor(action)[:, 0]
@@ -155,17 +150,17 @@ class MadmomBeatTracking:
             pred_beats3 = results["beat"]
 
         pred_beat_len1 = np.mean(
-            np.sort(pred_beats1[1:] - pred_beats1[:-1])[int(len(pred_beats1) * 0.2):int(len(pred_beats1) * 0.8)]
+            np.sort(pred_beats1[1:] - pred_beats1[:-1])[int(len(pred_beats1) * 0.2) : int(len(pred_beats1) * 0.8)]
         )
         pred_bpm1 = 60.0 / pred_beat_len1
 
         pred_beat_len2 = np.mean(
-            np.sort(pred_beats2[1:] - pred_beats2[:-1])[int(len(pred_beats2) * 0.2):int(len(pred_beats2) * 0.8)]
+            np.sort(pred_beats2[1:] - pred_beats2[:-1])[int(len(pred_beats2) * 0.2) : int(len(pred_beats2) * 0.8)]
         )
         pred_bpm2 = 60.0 / pred_beat_len2
 
         pred_beat_len3 = np.mean(
-            np.sort(pred_beats3[1:] - pred_beats3[:-1])[int(len(pred_beats3) * 0.2):int(len(pred_beats3) * 0.8)]
+            np.sort(pred_beats3[1:] - pred_beats3[:-1])[int(len(pred_beats3) * 0.2) : int(len(pred_beats3) * 0.8)]
         )
         pred_bpm3 = 60.0 / pred_beat_len3
         pred_bpm_avg = np.mean([pred_bpm1, pred_bpm2, pred_bpm3])
@@ -245,13 +240,10 @@ def extract_mini_beat_from_beat_arr(beat_arr, audio_len_sec, mini_beat_div_n=32)
 def extract_mini_beat_from_audio_path(
     audio_path, sampling_rate=44100, mini_beat_div_n=32, parallel_workers=3, num_threads=3
 ):
-    """ Wrapper of extracting mini beats from audio path. """
+    """Wrapper of extracting mini beats from audio path."""
     logger.debug("Extracting beat with madmom")
     beat_arr, audio_len_sec = extract_beat_with_madmom(
-        audio_path,
-        sampling_rate=sampling_rate,
-        parallel_workers=parallel_workers,
-        num_threads=num_threads
+        audio_path, sampling_rate=sampling_rate, parallel_workers=parallel_workers, num_threads=num_threads
     )
     logger.debug("Extracting mini beat")
     return extract_mini_beat_from_beat_arr(beat_arr, audio_len_sec, mini_beat_div_n=mini_beat_div_n)

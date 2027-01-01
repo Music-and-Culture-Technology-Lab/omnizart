@@ -50,15 +50,11 @@ def inference(chord_pred, t_unit, min_dura=0.1):
         if chord_name in ["X", "N"]:
             continue
 
-        start_t = (chord_change[idx-1] + 1) * t_unit
+        start_t = (chord_change[idx - 1] + 1) * t_unit
         end_t = ch_idx * t_unit
         if end_t - start_t >= min_dura:
             last_chord_name = chord_name
-            info.append({
-                "chord": chord_name,
-                "start": start_t,
-                "end": end_t
-            })
+            info.append({"chord": chord_name, "start": start_t, "end": end_t})
             for pitch in CHORD_MIDI_NOTES[chord_name]:
                 notes.append(pretty_midi.Note(start=start_t, end=end_t, pitch=pitch, velocity=100))
         elif last_chord_name not in ["X", "N"]:
@@ -77,7 +73,7 @@ def inference(chord_pred, t_unit, min_dura=0.1):
 
 
 def write_csv(info, output="./chord.csv"):
-    with open(output, "w", newline='') as out:
+    with open(output, "w", newline="") as out:
         fieldnames = ["chord", "start", "end"]
         writer = csv.DictWriter(out, fieldnames=fieldnames)
         writer.writeheader()

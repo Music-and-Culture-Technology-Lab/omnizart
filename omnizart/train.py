@@ -128,14 +128,7 @@ def execute_callbacks(callbacks, func_name, **kwargs):
 
 
 def train_epochs(
-    model,
-    train_dataset,
-    validate_dataset=None,
-    epochs=10,
-    steps=100,
-    val_steps=100,
-    callbacks=None,
-    **kwargs
+    model, train_dataset, validate_dataset=None, epochs=10, steps=100, val_steps=100, callbacks=None, **kwargs
 ):
     """Logic of training loop.
 
@@ -199,7 +192,7 @@ def train_epochs(
     execute_callbacks(callbacks, "on_train_begin")
     for epoch_idx in range(epochs):
         # Epoch begin
-        execute_callbacks(callbacks, "on_epoch_begin", epoch=epoch_idx+1)
+        execute_callbacks(callbacks, "on_epoch_begin", epoch=epoch_idx + 1)
         if model.stop_training:
             break
 
@@ -226,7 +219,7 @@ def train_epochs(
             history["validate"].append(val_results)
 
         # Epoch end
-        execute_callbacks(callbacks, "on_epoch_end", epoch=epoch_idx+1, history=history)
+        execute_callbacks(callbacks, "on_epoch_end", epoch=epoch_idx + 1, history=history)
 
     execute_callbacks(callbacks, "on_train_end")
     return history

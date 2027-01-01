@@ -15,6 +15,7 @@ logger = get_logger("Callbacks")
 
 class Callback(metaclass=abc.ABCMeta):
     """Base class of all callback classes"""
+
     def __init__(self, monitor=None):
         if monitor is not None:
             self.monitor = monitor
@@ -67,9 +68,10 @@ class Callback(metaclass=abc.ABCMeta):
         score = current.get(metric)
         if score is None:
             logger.warning(
-                "%s conditioned on metric %s "
-                "which is not available. Available metrics are %s",
-                callback_name, self.monitor, list(current.keys())
+                "%s conditioned on metric %s which is not available. Available metrics are %s",
+                callback_name,
+                self.monitor,
+                list(current.keys()),
             )
         return score
 
@@ -84,6 +86,7 @@ class EarlyStopping(Callback):
     monitor: str
         Metric name for the observation.
     """
+
     def __init__(self, patience=5, monitor="val_acc"):
         super().__init__(monitor=monitor)
         self.patience = patience
@@ -131,7 +134,8 @@ class ModelCheckpoint(Callback):
     save_weights_only: bool
         Save the model's weight only, without architecture.
     """
-    def __init__(self, filepath, monitor='val_acc', save_best_only=False, save_weights_only=False):
+
+    def __init__(self, filepath, monitor="val_acc", save_best_only=False, save_weights_only=False):
         super().__init__(monitor=monitor)
         self.filepath = filepath
         self.save_best_only = save_best_only
@@ -175,6 +179,7 @@ class TFModelCheckpoint(tf.keras.callbacks.ModelCheckpoint):
     This callback is mainly designed for saving customized models that is unable to
     use model.to_yaml() function.
     """
+
     def set_model(self, model):
         self.model = model
         self._saved = False
@@ -223,7 +228,7 @@ class TFModelCheckpoint(tf.keras.callbacks.ModelCheckpoint):
                 elif self.save_best_only:
                     current = logs.get(self.monitor)
                     if current is None:
-                        logger.warning('Can save best model only with %s available, skipping.', self.monitor)
+                        logger.warning("Can save best model only with %s available, skipping.", self.monitor)
                     else:
                         if self.monitor_op(current, self.best):
                             if self.verbose > 0:
@@ -241,12 +246,11 @@ class TFModelCheckpoint(tf.keras.callbacks.ModelCheckpoint):
                         else:
                             if self.verbose > 0:
                                 print(
-                                    f"\nEpoch {int(epoch + 1):05}: {self.monitor} did not improve "
-                                    f"from {self.best:0.5f}"
+                                    f"\nEpoch {int(epoch + 1):05}: {self.monitor} did not improve from {self.best:0.5f}"
                                 )
                 else:
                     if self.verbose > 0:
-                        print(f'\nEpoch {int(epoch + 1):05}: saving model to {filepath}')
+                        print(f"\nEpoch {int(epoch + 1):05}: saving model to {filepath}")
                     if self.save_weights_only:
                         self.model.save_weights(filepath, overwrite=True, options=self._options)
                     else:
@@ -255,6 +259,8 @@ class TFModelCheckpoint(tf.keras.callbacks.ModelCheckpoint):
                 self._maybe_remove_file()
             except OSError as e:
                 # `e.errno` appears to be `None` so checking the content of `e.args[0]`.
-                if 'is a directory' in six.ensure_str(e.args[0]).lower():
-                    raise OSError(f'Please specify a non-directory filepath for ModelCheckpoint. \
-                        Filepath used is an existing directory: {filepath}')
+                if "is a directory" in six.ensure_str(e.args[0]).lower():
+                    raise OSError(
+                        f"Please specify a non-directory filepath for ModelCheckpoint. \
+                        Filepath used is an existing directory: {filepath}"
+                    )

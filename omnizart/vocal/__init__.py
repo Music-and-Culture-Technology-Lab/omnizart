@@ -27,6 +27,7 @@ See Also
     Function to extract specialized CFP feature for ``vocal``.
 
 """
+
 from omnizart.vocal.app import VocalTranscription
 
 

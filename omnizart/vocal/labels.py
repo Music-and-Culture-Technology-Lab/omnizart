@@ -13,6 +13,7 @@ class BaseLabelExtraction(metaclass=abc.ABCMeta):
     All sub-classes should override the function ``load_label``
     and returns a list of :class:`Label` objects.
     """
+
     @classmethod
     @abc.abstractmethod
     def load_label(cls, label_path):  # -> list[Label]
@@ -64,15 +65,9 @@ class BaseLabelExtraction(metaclass=abc.ABCMeta):
         frm_per_sec = round(1 / t_unit)
         clip = lambda v: np.clip(v, 0, num_frm - 1)
         for label in label_list:
-            act_range = range(
-                round(label.start_time*frm_per_sec), round(label.end_time*frm_per_sec)
-            )
-            on_range = range(
-                round(label.start_time*frm_per_sec - 2), round(label.start_time*frm_per_sec + 4)
-            )
-            off_range = range(
-                round(label.end_time*frm_per_sec - 2), round(label.end_time*frm_per_sec + 4)
-            )
+            act_range = range(round(label.start_time * frm_per_sec), round(label.end_time * frm_per_sec))
+            on_range = range(round(label.start_time * frm_per_sec - 2), round(label.start_time * frm_per_sec + 4))
+            off_range = range(round(label.end_time * frm_per_sec - 2), round(label.end_time * frm_per_sec + 4))
             if len(act_range) == 0:
                 continue
 
@@ -88,6 +83,7 @@ class BaseLabelExtraction(metaclass=abc.ABCMeta):
 
 class CMediaLabelExtraction(BaseLabelExtraction):
     """Label extraction for CMedia dataset."""
+
     @classmethod
     def load_label(cls, label_path):
         return dset.CMediaStructure.load_label(label_path)
@@ -95,6 +91,7 @@ class CMediaLabelExtraction(BaseLabelExtraction):
 
 class MIR1KlabelExtraction(BaseLabelExtraction):
     """Label extraction for MIR-1K dataset."""
+
     @classmethod
     def load_label(cls, label_path):
         return dset.MIR1KStructure.load_label(label_path)
@@ -102,6 +99,7 @@ class MIR1KlabelExtraction(BaseLabelExtraction):
 
 class TonasLabelExtraction(BaseLabelExtraction):
     """Label extraction for TONAS dataset."""
+
     @classmethod
     def load_label(cls, label_path):
         return dset.TonasStructure.load_label(label_path)

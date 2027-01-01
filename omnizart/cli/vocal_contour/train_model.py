@@ -11,15 +11,7 @@ vocal_contour = LazyLoader("vocal_contour", globals(), "omnizart.vocal_contour")
 @click.command()
 @add_common_options(COMMON_TRAIN_MODEL_OPTIONS)
 def train_model(
-    feature_path,
-    model_name,
-    input_model,
-    epochs,
-    steps,
-    val_steps,
-    batch_size,
-    val_batch_size,
-    early_stop
+    feature_path, model_name, input_model, epochs, steps, val_steps, batch_size, val_batch_size, early_stop
 ):
     """Train a new model or continue to train on a pre-trained model"""
     settings = VocalContourSettings()

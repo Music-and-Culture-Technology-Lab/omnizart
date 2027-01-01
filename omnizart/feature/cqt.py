@@ -23,21 +23,14 @@ def post_process_cqt(gram):
         Log-magnitude, L2-normalized constant-Q spectrogram.
     """
     # Compute log amplitude
-    gram = (librosa.amplitude_to_db(np.abs(gram), amin=1e-06, top_db=80.0) + 80.001) * (100.0/80.0)
+    gram = (librosa.amplitude_to_db(np.abs(gram), amin=1e-06, top_db=80.0) + 80.001) * (100.0 / 80.0)
 
     # and L2 normalize
     gram = librosa.util.normalize(gram.T, norm=2.0, axis=1)
     return gram.astype(np.float32)
 
 
-def extract_cqt(
-    audio_path,
-    sampling_rate=44100,
-    lowest_note=16,
-    note_num=120,
-    a_hop=256,
-    pad_sec=1
-):
+def extract_cqt(audio_path, sampling_rate=44100, lowest_note=16, note_num=120, a_hop=256, pad_sec=1):
     """
     Compute some audio data's constant-Q spectrogram, normalize, and log-scale
     it

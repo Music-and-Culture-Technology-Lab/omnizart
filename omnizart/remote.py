@@ -4,6 +4,7 @@ Containing functions to download files from the internet. Supports
 download *zipped* files from Google Drive.
 
 """
+
 # pylint: disable=R0914,R0915,W0612
 import os
 import re
@@ -24,6 +25,7 @@ class GDFileAccessLimited(Exception):
     This exception is raised when the GD file is overly accessed during a certain
     period.
     """
+
     pass
 
 
@@ -95,8 +97,7 @@ def download(url, file_length=None, save_path="./", save_name=None, cookie_file=
         start_t = time.time()
         while True:
             percent = f"{(total_size / length * 100):.2f}" if length > 0 else "?"
-            print(f"Progress: {percent}%, {format_byte(total_size)}, "
-                    f"{format_byte(avg_speed)}/s"+" "*6, end="\r")
+            print(f"Progress: {percent}%, {format_byte(total_size)}, {format_byte(avg_speed)}/s" + " " * 6, end="\r")
             data = resp.read(chunk_size)
             if not data:
                 break
@@ -113,7 +114,7 @@ def download(url, file_length=None, save_path="./", save_name=None, cookie_file=
             speed_history = speed_history[-40:]  # Keep only 40 records
             avg_speed = sum(speed_history) / len(speed_history)
             start_t = time.time()
-        sys.stdout.write('\033[2K\033[1G')
+        sys.stdout.write("\033[2K\033[1G")
         print(f"Progress: 100%, {format_byte(total_size)}, {format_byte(avg_speed)}/s")
 
     unzip_done = True
@@ -123,8 +124,8 @@ def download(url, file_length=None, save_path="./", save_name=None, cookie_file=
             with zipfile.ZipFile(out_path) as zip_ref:
                 members = zip_ref.infolist()
                 for idx, member in enumerate(members):
-                    percent_finished = (idx+1) / len(members)*100
-                    sys.stdout.write('\033[2K\033[1G')
+                    percent_finished = (idx + 1) / len(members) * 100
+                    sys.stdout.write("\033[2K\033[1G")
                     print(f"Progress: {percent_finished:.2f}% - {member.filename}", end="\r")
                     zip_ref.extract(member, path=save_path)
                 print("")
@@ -180,10 +181,7 @@ def download_large_file_from_google_drive(url, file_length=None, save_path="./",
     cookie = resp.getheader("Set-Cookie")
     resp_byte_list = resp.readlines()
     page = b"".join(resp_byte_list)
-    if (
-        cookie is None
-        and b"Virus scan warning" not in page
-    ):
+    if cookie is None and b"Virus scan warning" not in page:
         # Actually a small file, without download confirmation.
         return download(url, file_length=file_length, save_path=save_path, save_name=save_name, unzip=unzip)
 

@@ -164,7 +164,7 @@ def combine_last_two_dimensions(x):
     """
     x_shape = shape_list(x)
     a, b = x_shape[-2:]
-    return tf.reshape(x, x_shape[:-2] + [a*b])
+    return tf.reshape(x, x_shape[:-2] + [a * b])
 
 
 def combine_heads_2d(x):
@@ -216,9 +216,9 @@ def scatter_blocks_2d(x, indices, shape):
 
 
 def mixed_precision_is_enabled(activation_dtype=None, weight_dtype=None, hparams=None):
-    assert not (
-        hparams and (activation_dtype or weight_dtype)
-    ), "Provide only hparams or activation_dtype and weight_dtype"
+    assert not (hparams and (activation_dtype or weight_dtype)), (
+        "Provide only hparams or activation_dtype and weight_dtype"
+    )
     if hparams and hasattr(hparams, "activation_dtype") and hasattr(hparams, "weight_dtype"):
         activation_dtype = hparams.activation_dtype
         weight_dtype = hparams.weight_dtype
@@ -255,7 +255,7 @@ def dropout_with_broadcast_dims(x, keep_prob, broadcast_dims=None, **kwargs):
     -------
     y
         Tensor of the same shape as x.
-  """
+    """
     assert "noise_shape" not in kwargs
     if broadcast_dims:
         shape = tf.shape(x)
@@ -315,7 +315,7 @@ def dot_product_attention(
     -------
     y
         Tensor with shape [..., length_q, depth_v].
-  """
+    """
     with tf.compat.v1.variable_scope(name, default_name="dot_product_attention", values=[q, k, v]) as scope:
         logits = tf.matmul(q, k, transpose_b=True)  # [..., length_q, length_kv]
         if bias is not None:
@@ -363,7 +363,7 @@ def local_attention_2d(q, k, v, query_shape=(8, 16), memory_flange=(8, 16), name
     -------
     y
         A Tensor of shape [batch, heads, h, w, depth_v]
-  """
+    """
     with tf.compat.v1.variable_scope(name, default_name="local_self_attention_2d", values=[q, k, v]):
         v_shape = shape_list(v)
 
@@ -400,10 +400,12 @@ def positional_encoding(batch_size, timesteps, n_units=512, zero_pad=False, scal
     pos_indice = tf.tile(tf.expand_dims(tf.range(timesteps), 0), [batch_size, 1])
 
     # First part of the PE function: sin and cos argument
-    pos_enc = np.array([
-        [pos / np.power(10000, 2*i/n_units) for i in np.arange(n_units, dtype=np.float32)]
-        for pos in np.arange(timesteps, dtype=np.float32)
-    ])
+    pos_enc = np.array(
+        [
+            [pos / np.power(10000, 2 * i / n_units) for i in np.arange(n_units, dtype=np.float32)]
+            for pos in np.arange(timesteps, dtype=np.float32)
+        ]
+    )
 
     # Second part, apply the cosine to even columns and sin to odds.
     pos_enc[:, 0::2] = np.sin(pos_enc[:, 0::2])
@@ -433,8 +435,8 @@ def relative_positional_encoding(n_steps, n_units=512, max_dist=2):
     orig = tf.expand_dims(pos_enc[center], 0)
     pos_enc_pad = []
     for idx, n_left, n_right in zip(range(n_steps), num_left, num_right):
-        left = pos_enc[(center - n_left):center]
-        right = pos_enc[(center + 1):(center + n_right + 1)]
+        left = pos_enc[(center - n_left) : center]
+        right = pos_enc[(center + 1) : (center + n_right + 1)]
         mix = tf.concat([left, orig, right], 0)
 
         n_left_pad = idx - n_left
@@ -449,6 +451,7 @@ def relative_positional_encoding(n_steps, n_units=512, max_dist=2):
 
 class MultiHeadAttention(tf.keras.layers.Layer):
     """Multi-head attention keras layer wrapper"""
+
     def __init__(
         self,
         n_units=None,
@@ -459,7 +462,7 @@ class MultiHeadAttention(tf.keras.layers.Layer):
         relative_position=False,
         max_dist=16,
         self_mask=False,
-        **kwargs
+        **kwargs,
     ):
         super().__init__(**kwargs)
 
@@ -496,11 +499,11 @@ class MultiHeadAttention(tf.keras.layers.Layer):
             rel_pos_enc_k = tf.transpose(a=rel_pos_enc_k, perm=[1, 0, 2])
             attn_weights += rel_pos_enc_k
 
-        scaled_attn_weights = attn_weights / shape_list(k_heads)[-1]**0.5
+        scaled_attn_weights = attn_weights / shape_list(k_heads)[-1] ** 0.5
         if self.causal:
             diag_vals = tf.ones_like(scaled_attn_weights[0])
             tril_mask = tf.linalg.LinearOperatorLowerTriangular(diag_vals).to_dense()
-            tril_paddings = tf.ones_like(tril_mask) * (-2**32 + 1)
+            tril_paddings = tf.ones_like(tril_mask) * (-(2**32) + 1)
             tril_masking = lambda x: tf.where(tril_mask == 0, tril_paddings, x)
             scaled_attn_weights = tf.map_fn(tril_masking, scaled_attn_weights)
 
@@ -535,7 +538,7 @@ class MultiHeadAttention(tf.keras.layers.Layer):
                 "causal": self.causal,
                 "relative_position": self.relative_position,
                 "max_dist": self.max_dist,
-                "self_mask": self.self_mask
+                "self_mask": self.self_mask,
             }
         )
         return config

@@ -76,7 +76,7 @@ def extract_feature(labels, t_unit=0.01):
     # Extract IOI feature
     onset_idx_set = sorted(list(onset_idx_set))
     for idx, val in enumerate(onset_idx_set[1:], 1):
-        sec_diff = (onset_idx_set[idx] - onset_idx_set[idx-1]) * t_unit
+        sec_diff = (onset_idx_set[idx] - onset_idx_set[idx - 1]) * t_unit
         inter_onset_interval[val] = sec_diff
     inter_onset_interval = np.expand_dims(inter_onset_interval, 1)
 
@@ -98,7 +98,7 @@ def _infer_beat_offset(labels, rounding=1):
             return 0
 
     first_beat = labels[0].start_beat
-    round_holder = 10 ** rounding
+    round_holder = 10**rounding
     return (first_beat * round_holder - int(first_beat * round_holder)) / round_holder
 
 
@@ -152,9 +152,9 @@ def extract_musicnet_label(csv_path, meter=4, t_unit=0.01, rounding=1, fade_out=
         added_beats.append(start_beat)
         beat_idx = round(label.start_time / t_unit)
         beat_idx_mapping[start_beat] = beat_idx
-        beat_arr[beat_idx:beat_idx + fade_out] = act_value
+        beat_arr[beat_idx : beat_idx + fade_out] = act_value
         if start_beat % meter == 1:
-            down_beat_arr[beat_idx:beat_idx + fade_out] = act_value
+            down_beat_arr[beat_idx : beat_idx + fade_out] = act_value
     if len(beat_idx_mapping) == 0:
         logger.error("No integer beat found in the piece: %s", csv_path)
 
@@ -164,18 +164,15 @@ def extract_musicnet_label(csv_path, meter=4, t_unit=0.01, rounding=1, fade_out=
     beats = set(range(min_beat, max_beat + 1))
     missing_beats = beats - set(added_beats)
     interp_beat_idx = interp1d(
-        sorted(beat_idx_mapping.keys()),
-        sorted(beat_idx_mapping.values()),
-        kind='linear',
-        fill_value='extrapolate'
+        sorted(beat_idx_mapping.keys()), sorted(beat_idx_mapping.values()), kind="linear", fill_value="extrapolate"
     )
     for beat in missing_beats:
         itp_beat_idx = int(interp_beat_idx(beat))
         if (itp_beat_idx + fade_out >= len(beat_arr)) or itp_beat_idx < 0:
             continue
 
-        beat_arr[itp_beat_idx:itp_beat_idx + fade_out] = act_value
+        beat_arr[itp_beat_idx : itp_beat_idx + fade_out] = act_value
         if beat % meter == 1:
-            down_beat_arr[itp_beat_idx:itp_beat_idx + fade_out] = act_value
+            down_beat_arr[itp_beat_idx : itp_beat_idx + fade_out] = act_value
 
     return beat_arr, down_beat_arr
