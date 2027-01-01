@@ -171,7 +171,7 @@ class BaseStructure:
             cls.url, save_path=save_path, save_name=save_name, unzip=True
         )
         if unzip_done:
-            os.remove(save_name)
+            os.remove(jpath(save_path, save_name))
         cls._post_download(dataset_path=dataset_path)
 
     @classmethod
