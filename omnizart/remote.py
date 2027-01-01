@@ -4,18 +4,18 @@ Containing functions to download files from the internet. Supports
 download *zipped* files from Google Drive.
 
 """
+
 # pylint: disable=R0914,R0915,W0612
+import hashlib
+import http.client
+import http.cookiejar
 import os
 import re
 import sys
 import time
-import zipfile
-import hashlib
-import http.client
-import http.cookiejar
 import urllib.parse
 import urllib.request
-
+import zipfile
 
 #: Mapping bytes to human-readable size unit.
 SIZE_MAPPING = [(1, "B"), (2**10, "KB"), (2**20, "MB"), (2**30, "GB"), (2**40, "TB")]
@@ -30,6 +30,7 @@ class GDFileAccessLimited(Exception):
     This exception is raised when the GD file is overly accessed during a certain
     period.
     """
+
     pass
 
 
@@ -82,8 +83,7 @@ def _download_once(url, out_path, file_length=None, cookie_file=None, sha256=Non
         start_t = time.time()
         while True:
             percent = f"{(total_size / length * 100):.2f}" if length > 0 else "?"
-            print(f"Progress: {percent}%, {format_byte(total_size)}, "
-                    f"{format_byte(avg_speed)}/s"+" "*6, end="\r")  # noqa: E127,E226
+            print(f"Progress: {percent}%, {format_byte(total_size)}, {format_byte(avg_speed)}/s" + " " * 6, end="\r")
             data = resp.read(chunk_size)
             if not data:
                 break
@@ -105,7 +105,7 @@ def _download_once(url, out_path, file_length=None, cookie_file=None, sha256=Non
         if expected_size not in (-1, total_size):
             raise DownloadError(f"Connection closed early, received {total_size} of {expected_size} bytes")
 
-        sys.stdout.write('\033[2K\033[1G')
+        sys.stdout.write("\033[2K\033[1G")
         print(f"Progress: 100%, {format_byte(total_size)}, {format_byte(avg_speed)}/s")
 
     if sha256 is not None:
@@ -115,14 +115,7 @@ def _download_once(url, out_path, file_length=None, cookie_file=None, sha256=Non
 
 
 def download(
-    url,
-    file_length=None,
-    save_path="./",
-    save_name=None,
-    cookie_file=None,
-    unzip=False,
-    sha256=None,
-    max_attempts=3
+    url, file_length=None, save_path="./", save_name=None, cookie_file=None, unzip=False, sha256=None, max_attempts=3
 ):
     """Download file from the internet.
 
@@ -194,8 +187,8 @@ def download(
             with zipfile.ZipFile(out_path) as zip_ref:
                 members = zip_ref.infolist()
                 for idx, member in enumerate(members):
-                    percent_finished = (idx+1) / len(members)*100  # noqa: E226
-                    sys.stdout.write('\033[2K\033[1G')
+                    percent_finished = (idx + 1) / len(members) * 100
+                    sys.stdout.write("\033[2K\033[1G")
                     print(f"Progress: {percent_finished:.2f}% - {member.filename}", end="\r")
                     zip_ref.extract(member, path=save_path)
                 print("")
@@ -255,10 +248,7 @@ def download_large_file_from_google_drive(url, file_length=None, save_path="./",
     cookie = resp.getheader("Set-Cookie")
     resp_byte_list = resp.readlines()
     page = b"".join(resp_byte_list)
-    if (
-        cookie is None
-        and b"Virus scan warning" not in page  # noqa: W503
-    ):
+    if cookie is None and b"Virus scan warning" not in page:
         # Actually a small file, without download confirmation.
         return download(url, file_length=file_length, save_path=save_path, save_name=save_name, unzip=unzip)
 

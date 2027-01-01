@@ -26,7 +26,7 @@ def create_batches(feature, mini_beat_per_seg, b_size=6):
     pad_size: int
         The additional padded size at the end of the batch.
     """
-    assert (len(feature.shape) == 3), f"Invalid feature shape: {feature.shape}. Should be three dimensional."
+    assert len(feature.shape) == 3, f"Invalid feature shape: {feature.shape}. Should be three dimensional."
 
     # Pad zeros to the end of the feature if not long enough.
     if len(feature) < mini_beat_per_seg:
@@ -37,13 +37,13 @@ def create_batches(feature, mini_beat_per_seg, b_size=6):
     hops = len(feature) - mini_beat_per_seg + 1
     hop_list = []
     for idx in range(hops):
-        feat = feature[idx:idx + mini_beat_per_seg]
+        feat = feature[idx : idx + mini_beat_per_seg]
         hop_list.append(np.transpose(feat, axes=[1, 2, 0]))
 
     total_batches = int(np.ceil(len(hop_list) / b_size))
     batch_feature = []
     for idx in range(total_batches):
-        batch_feature.append(hop_list[idx * b_size:(idx+1) * b_size])  # noqa: E226
+        batch_feature.append(hop_list[idx * b_size : (idx + 1) * b_size])
 
     zero_feat = np.zeros_like(hop_list[0])
     pad_size = b_size - len(batch_feature[-1])
@@ -64,10 +64,10 @@ def merge_batches(batch_pred):
     logger.debug("Batch prediction shape: %s", batch_pred.shape)
     batch_pred = np.transpose(batch_pred, axes=[0, 1, 3, 2, 4])
     batches, b_size, mini_beat_per_seg, out_classes = batch_pred.shape[:4]
-    pred = np.zeros((batches*b_size + mini_beat_per_seg - 1, out_classes))  # noqa: E226
+    pred = np.zeros((batches * b_size + mini_beat_per_seg - 1, out_classes))
     for b_idx, batch in enumerate(batch_pred):
         for s_idx, step in enumerate(batch):
-            start_idx = b_idx*b_size + s_idx  # noqa: E226
+            start_idx = b_idx * b_size + s_idx
             end_idx = start_idx + mini_beat_per_seg
             pred[start_idx:end_idx] += step.squeeze()
 
@@ -86,4 +86,4 @@ def predict(patch_cqt_feature, model, mini_beat_per_seg, batch_size=32):
         print(f"{idx + 1}/{len(batches)}", end="\r")
         batch_pred.append(model.predict(batch))
     pred = merge_batches(np.array(batch_pred))
-    return pred[:-pad_size]   # Remove padding
+    return pred[:-pad_size]  # Remove padding

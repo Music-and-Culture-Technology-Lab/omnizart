@@ -46,7 +46,7 @@ def inference(pred, mapping, zzz, cenf, threshold=0.5, max_method="posterior"):
             if max_method == "posterior":
                 freq_idx = np.where(candidate[:, 2] == np.max(candidate[:, 2]))[0]
             elif max_method == "prior":
-                freq_idx = zzz[candidate[:, 0].astype('int'), tidx].argmax(axis=0)
+                freq_idx = zzz[candidate[:, 0].astype("int"), tidx].argmax(axis=0)
             else:
                 raise ValueError(f"Invalid maximum method: {max_method}")
             if isinstance(freq_idx, np.ndarray) and freq_idx.ndim > 0:

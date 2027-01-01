@@ -12,9 +12,7 @@ import tensorflow as tf
 
 from omnizart import MODULE_PATH
 from omnizart.io import write_yaml
-from omnizart.utils import (
-    get_logger, resolve_dataset_type, parallel_generator, ensure_path_exists, LazyLoader
-)
+from omnizart.utils import get_logger, resolve_dataset_type, parallel_generator, ensure_path_exists, LazyLoader
 from omnizart.constants import datasets as d_struct
 from omnizart.base import BaseTranscription, BaseDatasetLoader
 from omnizart.feature.cfp import extract_vocal_cfp, _extract_vocal_cfp
@@ -72,8 +70,7 @@ def _vocal_separation_sherpa(input_audio):
     # Configure and instantiate the separator
     model_config = sherpa_onnx.OfflineSourceSeparationModelConfig(
         spleeter=sherpa_onnx.OfflineSourceSeparationSpleeterModelConfig(
-            vocals=vocals_onnx,
-            accompaniment=accompaniment_onnx
+            vocals=vocals_onnx, accompaniment=accompaniment_onnx
         )
     )
     config = sherpa_onnx.OfflineSourceSeparationConfig(model=model_config)
@@ -102,6 +99,7 @@ def _vocal_separation_sherpa(input_audio):
 
 class SpleeterError(Exception):
     """Wrapper exception class around Spleeter errors"""
+
     pass
 
 
@@ -110,12 +108,14 @@ class VocalTranscription(BaseTranscription):
 
     This application implements the training procedure in a semi-supervised way.
     """
+
     def __init__(self, conf_path=None):
         super().__init__(VocalSettings, conf_path=conf_path)
 
         # Disable logging information of Spleeter
         try:
             from spleeter.utils.logging import logger as sp_logger
+
             sp_logger.setLevel(40)  # logging.ERROR
         except ImportError:
             pass
@@ -170,7 +170,7 @@ class VocalTranscription(BaseTranscription):
             fc=model_settings.feature.frequency_center,
             tc=model_settings.feature.time_center,
             g=model_settings.feature.gamma,
-            bin_per_octave=model_settings.feature.bins_per_octave
+            bin_per_octave=model_settings.feature.bins_per_octave,
         )
 
         logger.info("Predicting...")
@@ -182,7 +182,7 @@ class VocalTranscription(BaseTranscription):
             ctx_len=model_settings.inference.context_length,
             threshold=model_settings.inference.threshold,
             min_dura=model_settings.inference.min_duration,
-            t_unit=model_settings.feature.hop_size
+            t_unit=model_settings.feature.hop_size,
         )
 
         logger.info("Extracting pitch contour")
@@ -220,13 +220,11 @@ class VocalTranscription(BaseTranscription):
         settings = self._validate_and_get_settings(vocal_settings)
 
         dataset_type = resolve_dataset_type(
-            dataset_path,
-            keywords={"cmedia": "cmedia", "mir-1k": "mir1k", "mir1k": "mir1k", "tonas": "tonas"}
+            dataset_path, keywords={"cmedia": "cmedia", "mir-1k": "mir1k", "mir1k": "mir1k", "tonas": "tonas"}
         )
         if dataset_type is None:
             logger.warning(
-                "The given path %s does not match any built-in processable dataset. Do nothing...",
-                dataset_path
+                "The given path %s does not match any built-in processable dataset. Do nothing...", dataset_path
             )
             return
         logger.info("Inferred dataset type: %s", dataset_type)
@@ -235,12 +233,12 @@ class VocalTranscription(BaseTranscription):
         struct = {
             "cmedia": d_struct.CMediaStructure,
             "mir1k": d_struct.MIR1KStructure,
-            "tonas": d_struct.TonasStructure
+            "tonas": d_struct.TonasStructure,
         }[dataset_type]
         label_extractor = {
             "cmedia": lextor.CMediaLabelExtraction,
             "mir1k": lextor.MIR1KlabelExtraction,
-            "tonas": lextor.TonasLabelExtraction
+            "tonas": lextor.TonasLabelExtraction,
         }[dataset_type]
 
         # Fetching wav files
@@ -258,7 +256,7 @@ class VocalTranscription(BaseTranscription):
         logger.info(
             "Start extract training feature of the dataset %s. "
             "This may take time to finish and affect the computer's performance.",
-            dataset_type.title()
+            dataset_type.title(),
         )
         # Do source separation to separate the vocal track first.
         wav_paths = _vocal_separation([data[0] for data in train_data], jpath(dataset_path, "train_wavs_spleeter"))
@@ -271,7 +269,7 @@ class VocalTranscription(BaseTranscription):
         logger.info(
             "Start extract testing feature of the dataset %s. "
             "This may take time to finish and affect the computer's performance.",
-            dataset_type.title()
+            dataset_type.title(),
         )
         # Do source separation to separate the vocal track first.
         wav_paths = _vocal_separation([data[0] for data in test_data], jpath(dataset_path, "test_wavs_spleeter"))
@@ -320,28 +318,25 @@ class VocalTranscription(BaseTranscription):
         train_feat_files, val_feat_files = get_train_val_feat_file_list(feature_folder, split=split)
 
         output_types = (tf.float32, tf.float32)
-        output_shapes = ((settings.training.context_length*2 + 1, 174, 9), (19, 6))  # noqa: E226
+        output_shapes = ((settings.training.context_length * 2 + 1, 174, 9), (19, 6))
         train_dataset = VocalDatasetLoader(
-                ctx_len=settings.training.context_length,
-                feature_files=train_feat_files,
-                num_samples=settings.training.epoch * settings.training.batch_size * settings.training.steps
-            ) \
-            .get_dataset(settings.training.batch_size, output_types=output_types, output_shapes=output_shapes)
+            ctx_len=settings.training.context_length,
+            feature_files=train_feat_files,
+            num_samples=settings.training.epoch * settings.training.batch_size * settings.training.steps,
+        ).get_dataset(settings.training.batch_size, output_types=output_types, output_shapes=output_shapes)
         val_dataset = VocalDatasetLoader(
-                ctx_len=settings.training.context_length,
-                feature_files=val_feat_files,
-                num_samples=settings.training.epoch * settings.training.val_batch_size * settings.training.val_steps
-            ) \
-            .get_dataset(settings.training.val_batch_size, output_types=output_types, output_shapes=output_shapes)
+            ctx_len=settings.training.context_length,
+            feature_files=val_feat_files,
+            num_samples=settings.training.epoch * settings.training.val_batch_size * settings.training.val_steps,
+        ).get_dataset(settings.training.val_batch_size, output_types=output_types, output_shapes=output_shapes)
         if semi_feature_folder is not None:
             # Semi-supervise learning dataset.
             feat_files = glob.glob(f"{semi_feature_folder}/*.hdf")
             semi_dataset = VocalDatasetLoader(
-                    ctx_len=settings.training.context_length,
-                    feature_files=feat_files,
-                    num_samples=settings.training.epoch * settings.training.batch_size * settings.training.steps
-                ) \
-                .get_dataset(settings.training.batch_size, output_types=output_types, output_shapes=output_shapes)
+                ctx_len=settings.training.context_length,
+                feature_files=feat_files,
+                num_samples=settings.training.epoch * settings.training.batch_size * settings.training.steps,
+            ).get_dataset(settings.training.batch_size, output_types=output_types, output_shapes=output_shapes)
             train_dataset = tf.data.Dataset.zip((train_dataset, semi_dataset))
 
         if input_model_path is None:
@@ -352,7 +347,7 @@ class VocalTranscription(BaseTranscription):
         # tensorflow_addons.optimizers.AdamW. However we found that by using AdamW, the model would fail
         # to converge, and instead the training loss will get higher and higher.
         optimizer = tf.keras.optimizers.Adam(learning_rate=settings.training.init_learning_rate)
-        model.compile(optimizer=optimizer, loss='bce', metrics=['accuracy', 'binary_accuracy'])
+        model.compile(optimizer=optimizer, loss="bce", metrics=["accuracy", "binary_accuracy"])
 
         logger.info("Resolving model output path")
         if model_name is None:
@@ -367,7 +362,7 @@ class VocalTranscription(BaseTranscription):
         logger.info("Constructing callbacks")
         callbacks = [
             tf.keras.callbacks.EarlyStopping(patience=settings.training.early_stop, monitor="val_loss"),
-            tf.keras.callbacks.ModelCheckpoint(model_save_path, monitor="val_loss")
+            tf.keras.callbacks.ModelCheckpoint(model_save_path, monitor="val_loss"),
         ]
         logger.info("Callback list: %s", callbacks)
 
@@ -380,7 +375,7 @@ class VocalTranscription(BaseTranscription):
             validation_steps=settings.training.val_steps,
             callbacks=callbacks,
             use_multiprocessing=True,
-            workers=8
+            workers=8,
         )
         return model_save_path, history
 
@@ -399,7 +394,7 @@ class VocalTranscription(BaseTranscription):
             semi_loss_weight=settings.model.semi_loss_weight,
             semi_xi=settings.model.semi_xi,
             semi_epsilon=settings.model.semi_epsilon,
-            semi_iters=settings.model.semi_iterations
+            semi_iters=settings.model.semi_iterations,
         )
 
 
@@ -445,16 +440,14 @@ def _all_in_one_extract(data_pair, label_extractor, t_unit, **feat_kargs):
     return feature, label
 
 
-def _parallel_feature_extraction(
-    data_pair, label_extractor, out_path, feat_settings, num_threads=4
-):
+def _parallel_feature_extraction(data_pair, label_extractor, out_path, feat_settings, num_threads=4):
     feat_extract_params = {
         "hop": feat_settings.hop_size,
         "fr": feat_settings.frequency_resolution,
         "fc": feat_settings.frequency_center,
         "tc": feat_settings.time_center,
         "g": feat_settings.gamma,
-        "bin_per_octave": feat_settings.bins_per_octave
+        "bin_per_octave": feat_settings.bins_per_octave,
     }
 
     iters = enumerate(
@@ -465,13 +458,13 @@ def _parallel_feature_extraction(
             chunk_size=num_threads,
             label_extractor=label_extractor,
             t_unit=feat_settings.hop_size,
-            **feat_extract_params
+            **feat_extract_params,
         )
     )
     for idx, ((feature, label), audio_idx) in iters:
         audio = data_pair[audio_idx][0]
         logger.info("Progress: %s/%s - %s", idx + 1, len(data_pair), audio)
-        # print(f"Progress: {idx+1}/{len(data_pair)} - {audio}" + " "*6, end="\r")  # noqa: E226
+        # print(f"Progress: {idx+1}/{len(data_pair)} - {audio}" + " "*6, end="\r")
 
         # Trim to the same length
         max_len = min(len(feature), len(label))
@@ -492,12 +485,10 @@ class VocalDatasetLoader(BaseDatasetLoader):
     Defines an additional parameter 'ctx_len' to determine the context length
     of the input feature with repect to the current timestamp.
     """
+
     def __init__(self, ctx_len=9, feature_folder=None, feature_files=None, num_samples=100, slice_hop=1):
         super().__init__(
-            feature_folder=feature_folder,
-            feature_files=feature_files,
-            num_samples=num_samples,
-            slice_hop=slice_hop
+            feature_folder=feature_folder, feature_files=feature_files, num_samples=num_samples, slice_hop=slice_hop
         )
         self.ctx_len = ctx_len
 

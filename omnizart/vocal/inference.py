@@ -16,7 +16,7 @@ def _conv(seq, window):
     for val in seq[:half_len]:
         container.append(val)
     for idx in range(half_len, end_idx):
-        container.append(np.dot(seq[idx-half_len:idx+half_len+1], window) / total)  # noqa: E226
+        container.append(np.dot(seq[idx - half_len : idx + half_len + 1], window) / total)
     for val in seq[-half_len:]:
         container.append(val)
     return np.array(container)
@@ -29,9 +29,9 @@ def _find_peaks(seq, ctx_len=2, threshold=0.5):
         cur_val = seq[idx]
         if cur_val < threshold:
             continue
-        if not all(cur_val > seq[idx - ctx_len:idx]):
+        if not all(cur_val > seq[idx - ctx_len : idx]):
             continue
-        if not all(cur_val >= seq[idx + 1:idx + ctx_len + 1]):
+        if not all(cur_val >= seq[idx + 1 : idx + ctx_len + 1]):
             continue
         peaks.append(idx)
     return peaks
@@ -104,7 +104,7 @@ def infer_interval_original(pred, ctx_len=2, threshold=0.5, t_unit=0.02):
             assert mix_peaks[tidx] < mix_peaks[tidx + 1]
             tidx += 2
         elif mix_peaks[tidx] in on_peaks and mix_peaks[tidx + 1] in on_peaks:
-            dura_slice = dura_seq[mix_peaks[tidx]:mix_peaks[tidx + 1]]
+            dura_slice = dura_seq[mix_peaks[tidx] : mix_peaks[tidx + 1]]
             off_idx = _find_first_bellow_th(dura_slice) + mix_peaks[tidx]
             if off_idx != mix_peaks[tidx] and off_idx > mix_peaks[tidx] + 1:
                 est_intervals.append((mix_peaks[tidx] * t_unit, off_idx * t_unit))
@@ -160,8 +160,7 @@ def infer_interval(pred, ctx_len=2, threshold=0.5, min_dura=0.1, t_unit=0.02):
         else:
             off_id = off_peaks[off_peak_id[0]]
 
-        if on_id < next_on_id < off_id \
-                and np.mean(pred[on_id:next_on_id, 1]) > np.mean(pred[on_id:next_on_id, 0]):
+        if on_id < next_on_id < off_id and np.mean(pred[on_id:next_on_id, 1]) > np.mean(pred[on_id:next_on_id, 0]):
             # Discard current onset, since the duration between current and
             # next onset shows an inactive status.
             on_peak_id += 1

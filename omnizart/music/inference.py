@@ -43,7 +43,7 @@ def roll_down_sample(data, base=88):
     scale = round(total_roll / base)
     return_v = np.zeros((len(data), base))
     for i in range(0, data.shape[1], scale):
-        total = np.sum(data[:, i:i + scale], axis=1)
+        total = np.sum(data[:, i : i + scale], axis=1)
         return_v[:, int(i / scale)] = total / scale
 
     return return_v
@@ -88,7 +88,7 @@ def infer_pitch(pitch, shortest=10, offset_interval=6):
     for idx, peak in enumerate(peaks):
         upper = int(peaks[idx + 1]) if idx < len(peaks) - 1 else len(w_dura)
         for i in range(peak, upper):
-            if np.sum(w_dura[i:i + offset_interval]) == 0:
+            if np.sum(w_dura[i : i + offset_interval]) == 0:
                 if i - notes[idx]["start"] < shortest - 1:
                     del_idx.append(idx)
                 else:
@@ -103,7 +103,7 @@ def infer_pitch(pitch, shortest=10, offset_interval=6):
 
 def infer_piece(piece, shortest_sec=0.05, offset_sec=0.12, t_unit=0.02):
     """
-        Dim: time x 88 x 4 (off, dura, onset, offset)
+    Dim: time x 88 x 4 (off, dura, onset, offset)
     """
     assert piece.shape[1] == 88, "Please down sample the pitch to 88 first (current: {}).format(piece.shape[1])"
     min_align_diff = 1  # to align the onset between notes with a short time difference
@@ -161,7 +161,7 @@ def find_occur(pitch, t_unit=0.02, min_duration=0.03):
     """
 
     min_duration = max(t_unit, min_duration)
-    min_frm = max(0.1, min_duration/t_unit - 1)  # noqa: E226
+    min_frm = max(0.1, min_duration / t_unit - 1)
 
     cand = np.where(pitch > 0.5)[0]
     if len(cand) == 0:
@@ -192,9 +192,7 @@ def to_midi(notes, t_unit=0.02):
     l_bound, u_bound = find_min_max_stren(notes)
     s_low = 110
     s_up = 127
-    v_map = lambda stren: int(
-        s_low + ((s_up-s_low) * ((u_bound-stren) / (u_bound-l_bound+0.0001)))  # noqa: E226
-    )
+    v_map = lambda stren: int(s_low + ((s_up - s_low) * ((u_bound - stren) / (u_bound - l_bound + 0.0001))))
 
     low_b = note_to_midi("A0")
     for note in notes:
@@ -232,7 +230,7 @@ def norm_onset_dura(pred, onset_th, dura_th, interpolate=True, normalize=True):
     """Normalizes prediction values of onset and duration channel."""
 
     length = len(pred) * 2 if interpolate else len(pred)
-    norm_pred = np.zeros((length, ) + pred.shape[1:])
+    norm_pred = np.zeros((length,) + pred.shape[1:])
     onset = interpolation(pred[:, :, 2])
     dura = interpolation(pred[:, :, 1])
 
@@ -300,8 +298,8 @@ def threshold_type_converter(threshold, length):
 def entropy(data, bins=200):
     min_v = -20
     max_v = 30
-    interval = (max_v-min_v) / bins  # noqa: E226
-    cut_offs = [min_v + i*interval for i in range(bins + 1)]  # noqa: E226
+    interval = (max_v - min_v) / bins
+    cut_offs = [min_v + i * interval for i in range(bins + 1)]
     discrete_v = np.digitize(data, cut_offs)
     _, counts = np.unique(discrete_v, return_counts=True)
     probs = counts / np.sum(counts)
@@ -433,7 +431,7 @@ def multi_inst_note_inference(
     for i in range(ch_per_inst):
         # First item would be duration channel
         # Second item would be onset channel
-        item = pred[:, :, [it*ch_per_inst + i + 1 for it in range(iters)]]  # noqa: E226
+        item = pred[:, :, [it * ch_per_inst + i + 1 for it in range(iters)]]
         ch_container.append(norm(item) if normalize else item)
 
     if not mode.endswith("-stream") and mode != "true_frame":
@@ -464,11 +462,7 @@ def multi_inst_note_inference(
             ent += entropy(cha)
             normed_ch.append(cha)
 
-        confidence = (
-            f"std: {std / ch_per_inst:.3f} "
-            f"ent: {ent / ch_per_inst:.3f} "
-            f"mult: {std * ent / ch_per_inst ** 2:.3f}"
-        )
+        confidence = f"std: {std / ch_per_inst:.3f} ent: {ent / ch_per_inst:.3f} mult: {std * ent / ch_per_inst**2:.3f}"
         logger.debug("Instrument confidence: %s", confidence)
         if iters > 1 and (std / ch_per_inst < inst_th):
             # Filter out instruments that the confidence is under the given threshold

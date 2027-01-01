@@ -36,17 +36,13 @@ def inference(pred, beat_th=0.5, down_beat_th=0.5, min_dist=0.3, t_unit=0.1):
     for pos in beat_pos:
         start_time = pos * t_unit
         end_time = start_time + 0.5
-        beat_notes.append(
-            pretty_midi.Note(start=start_time, end=end_time, pitch=BEAT_NOTE_NUM, velocity=100)
-        )
+        beat_notes.append(pretty_midi.Note(start=start_time, end=end_time, pitch=BEAT_NOTE_NUM, velocity=100))
 
     db_notes = []
     for pos in db_pos:
         start_time = pos * t_unit
         end_time = start_time + 0.5
-        db_notes.append(
-            pretty_midi.Note(start=start_time, end=end_time, pitch=DOWN_BEAT_NOTE_NUM, velocity=100)
-        )
+        db_notes.append(pretty_midi.Note(start=start_time, end=end_time, pitch=DOWN_BEAT_NOTE_NUM, velocity=100))
 
     beat_inst = pretty_midi.Instrument(is_drum=True, program=0, name="Beat")
     beat_inst.notes += beat_notes

@@ -22,6 +22,7 @@
 - Removed Poetry. The package metadata now follows the standard `pyproject.toml` format, and development tools are installed with `pip install -e ".[dev,docs]"`.
 - Fixed the setuptools license deprecation warnings.
 - Fixed `make install` installing into the current environment instead of creating `.venv`.
+- Replaced flake8, Black and yapf with Ruff, configured in `pyproject.toml`.
 
 ---
 

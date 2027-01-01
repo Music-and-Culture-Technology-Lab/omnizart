@@ -43,9 +43,9 @@ All documents and docstrings use **reStructured Text** format. More informations
 [Sphinx's Document](https://www.sphinx-doc.org/en/master/usage/restructuredtext/basics.html).
 
 ## Linters
-Uses flake8 and pylint for coding style check.
+Uses [ruff](https://docs.astral.sh/ruff/) and pylint for coding style check. Ruff is configured in `pyproject.toml`, and pylint in `.config/pylintrc`.
 
-To check with linters, execute `make check`.
+To check with linters, execute `make lint`.
 
 You don't have to achieve a perfect score on pylint check, just pass 9.5 points still counted as a successful check.
 
@@ -54,7 +54,7 @@ There is convenient make command for formating the code, but it should be used v
 Not only it could format the code for you, but also could mess up the code, and eventually you should still need
 to check the format manually after refacorting the code with tools. 
 
-To format the code with black and yapf, enter `make format`.
+To format the code with ruff, enter `make format`. To only check the format, enter `make check-format`.
 
 ## Unittest
 Uses `pytest` for unittest. The overall coverage rate should pass 25%, or CI would fail.

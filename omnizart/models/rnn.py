@@ -8,9 +8,7 @@ def blstm(timesteps=1200, input_dim=178, hidden_dim=25, num_lstm_layers=2):
 
     bl_out = tf.keras.layers.LayerNormalization()(inputs)
     for _ in range(num_lstm_layers):
-        bl_out = tf.keras.layers.Bidirectional(
-            tf.keras.layers.LSTM(hidden_dim, return_sequences=True)
-        )(bl_out)
+        bl_out = tf.keras.layers.Bidirectional(tf.keras.layers.LSTM(hidden_dim, return_sequences=True))(bl_out)
     bl_out_flatten = tf.keras.layers.Flatten()(bl_out)
 
     beat_out = tf.keras.layers.Dense(timesteps, activation="sigmoid")(bl_out_flatten)
@@ -25,9 +23,7 @@ def blstm_attn(timesteps=1200, input_dim=178, lstm_hidden_dim=25, num_lstm_layer
 
     bl_out = tf.keras.layers.LayerNormalization()(inputs)
     for _ in range(num_lstm_layers):
-        bl_out = tf.keras.layers.Bidirectional(
-            tf.keras.layers.LSTM(lstm_hidden_dim, return_sequences=True)
-        )(bl_out)
+        bl_out = tf.keras.layers.Bidirectional(tf.keras.layers.LSTM(lstm_hidden_dim, return_sequences=True))(bl_out)
 
     attn_in = tf.keras.layers.Conv1D(attn_hidden_dim, 1)(bl_out)
     attn_out = MultiHeadAttention(

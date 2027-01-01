@@ -28,13 +28,11 @@ dynamic = ["dependencies", "license"]
 
 [project.optional-dependencies]
 dev = [
-    "black",
-    "flake8",
     "pylint",
     "pytest",
     "pytest-cov",
     "pytest-mock",
-    "yapf",
+    "ruff",
 ]
 docs = [
     "numpydoc",
@@ -73,6 +71,14 @@ omnizart = [
 madmom = ["setuptools<82", "Cython>=0.29.32", "numpy"]
 vamp = ["setuptools<82", "numpy"]
 
-[tool.black]
+# The target Python version is taken from `requires-python`.
+[tool.ruff]
 line-length = 120
-target-version = ["py38"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W"]
+ignore = ["E731"]
+
+[tool.ruff.lint.per-file-ignores]
+# Trailing spaces in the help texts shown by the commands.
+"omnizart/cli/*/transcribe.py" = ["W291"]

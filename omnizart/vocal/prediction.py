@@ -9,7 +9,7 @@ logger = get_logger("Vocal Predict")
 def create_batches(feature, ctx_len=9, batch_size=64):
     feat_pad = np.pad(feature, ((ctx_len, ctx_len), (0, 0), (0, 0)))
 
-    slices = [feat_pad[idx - ctx_len:idx + ctx_len + 1] for idx in range(ctx_len, len(feat_pad) - ctx_len)]
+    slices = [feat_pad[idx - ctx_len : idx + ctx_len + 1] for idx in range(ctx_len, len(feat_pad) - ctx_len)]
     pad_size = batch_size - len(slices) % batch_size
     payload = np.zeros_like(slices[0])
     for _ in range(pad_size):
@@ -17,7 +17,7 @@ def create_batches(feature, ctx_len=9, batch_size=64):
     slices = np.array(slices)
     assert len(slices) % batch_size == 0
 
-    batches = [slices[idx:idx + batch_size] for idx in range(0, len(slices), batch_size)]
+    batches = [slices[idx : idx + batch_size] for idx in range(0, len(slices), batch_size)]
     return np.array(batches, dtype=np.float32), pad_size
 
 
@@ -30,7 +30,7 @@ def merge_batches(batch_pred):
     for bidx, batch in enumerate(batch_pred):
         for fidx, frame in enumerate(batch):
             start_idx = bidx * batch_size + fidx
-            output[start_idx:start_idx + frm_len] += frame
+            output[start_idx : start_idx + frm_len] += frame
 
     max_len = min(frm_len - 1, len(output) - frm_len)
     output[max_len:-max_len] /= max_len + 1
@@ -48,4 +48,4 @@ def predict(feature, model, ctx_len=9, batch_size=16):
         print(f"Progress: {idx + 1}/{len(batches)}", end="\r")
         batch_pred.append(model.predict(batch))
     pred = merge_batches(np.array(batch_pred))
-    return pred[ctx_len:-pad_size - ctx_len]
+    return pred[ctx_len : -pad_size - ctx_len]

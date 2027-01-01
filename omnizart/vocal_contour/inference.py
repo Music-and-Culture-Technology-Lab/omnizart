@@ -24,7 +24,7 @@ def inference(feature, model, timestep=128, batch_size=10, feature_num=384):
         # Collect batch feature
         start_idx = bidx * batch_size
         end_idx = min(start_idx + batch_size, last_batch_idx)
-        batch = np.array([feature[idx:idx+timestep] for idx in range(start_idx, end_idx)])  # noqa: E226
+        batch = np.array([feature[idx : idx + timestep] for idx in range(start_idx, end_idx)])
         batch = np.expand_dims(batch, axis=3)
 
         # Predict contour

@@ -79,9 +79,7 @@ def load_audio(audio_path, sampling_rate=44100, mono=True):
             audio = librosa.to_mono(audio.squeeze().T)
 
     except Exception as error:
-        logger.warning(
-            "Failed to load audio with Spleeter due to '%s'. Continue to use Librosa.", str(error)
-        )
+        logger.warning("Failed to load audio with Spleeter due to '%s'. Continue to use Librosa.", str(error))
         audio, fs = load_audio_with_librosa(audio_path, sampling_rate=sampling_rate, mono=mono)
         if not mono:
             audio = audio.T
@@ -120,8 +118,7 @@ class _SettingsLoader(yaml.SafeLoader):
 
 
 _SettingsLoader.add_constructor(
-    "tag:yaml.org,2002:python/tuple",
-    lambda loader, node: loader.construct_sequence(node, deep=True)
+    "tag:yaml.org,2002:python/tuple", lambda loader, node: loader.construct_sequence(node, deep=True)
 )
 
 

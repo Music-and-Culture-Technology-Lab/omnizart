@@ -4,15 +4,7 @@
 
 import tensorflow as tf
 from tensorflow.keras import Input, Model
-from tensorflow.keras.layers import (
-    BatchNormalization,
-    Activation,
-    Dropout,
-    Conv2D,
-    Conv2DTranspose,
-    Add,
-    Concatenate
-)
+from tensorflow.keras.layers import BatchNormalization, Activation, Dropout, Conv2D, Conv2DTranspose, Add, Concatenate
 from omnizart.models.t2t import local_attention_2d, split_heads_2d, combine_heads_2d
 
 
@@ -27,15 +19,15 @@ def conv_block(input_tensor, channel, kernel_size, strides=(2, 2), dilation_rate
 
     input_tensor = BatchNormalization()(Activation("relu")(input_tensor))
     input_tensor = Dropout(dropout_rate)(input_tensor)
-    input_tensor = Conv2D(
-        channel, kernel_size, strides=strides, dilation_rate=dilation_rate, padding="same"
-    )(input_tensor)
+    input_tensor = Conv2D(channel, kernel_size, strides=strides, dilation_rate=dilation_rate, padding="same")(
+        input_tensor
+    )
 
     input_tensor = BatchNormalization()(Activation("relu")(input_tensor))
     input_tensor = Dropout(dropout_rate)(input_tensor)
-    input_tensor = Conv2D(
-        channel, kernel_size, strides=(1, 1), dilation_rate=dilation_rate, padding="same"
-    )(input_tensor)
+    input_tensor = Conv2D(channel, kernel_size, strides=(1, 1), dilation_rate=dilation_rate, padding="same")(
+        input_tensor
+    )
 
     if strides != (1, 1):
         skip = Conv2D(channel, (1, 1), strides=strides, padding="same")(skip)
@@ -167,6 +159,7 @@ class MultiHeadAttention(tf.keras.layers.Layer):
     .. [1] Niki Parmar, Ashish Vaswani, Jakob Uszkoreit, Lukasz Kaiser, Noam Shazeer, Alexander Ku, and Dustin Tran,
        “Image Transformer,” in Proceedings of the 35th International Conference on Machine Learning (ICML), 2018
     """
+
     def __init__(self, out_channel=64, d_model=32, n_heads=8, query_shape=(128, 24), memory_flange=(8, 8), **kwargs):
         super().__init__(**kwargs)
 

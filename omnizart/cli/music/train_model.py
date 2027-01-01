@@ -58,7 +58,7 @@ def train_model(
     feature_type,
     label_type,
     loss_function,
-    timesteps
+    timesteps,
 ):
     """Train a new model or continue to train on a pre-trained model"""
     settings = MusicSettings()
