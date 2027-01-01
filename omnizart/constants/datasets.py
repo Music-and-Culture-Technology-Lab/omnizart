@@ -37,7 +37,7 @@ import numpy as np
 from omnizart.io import load_yaml
 from omnizart.base import Label
 from omnizart.utils import ensure_path_exists, get_logger
-from omnizart.remote import download_large_file_from_google_drive
+from omnizart.remote import DownloadError, download_large_file_from_google_drive
 
 
 logger = get_logger("Constant Datasets")
@@ -57,8 +57,14 @@ class BaseStructure:
     the necessary attributes and methods are overriden.
     """
 
-    #: The URL for downloading the dataset.
+    #: The URL for downloading the dataset. None if it can't be downloaded.
     url = None
+
+    #: The web page of the download source, for downloading the dataset manually.
+    page_url = None
+
+    #: The extension of the file behind the download URL.
+    archive_ext = ".zip"
 
     #: The extension of ground-truth files (e.g. .mid, .csv).
     label_ext = None
@@ -157,8 +163,8 @@ class BaseStructure:
     def download(cls, save_path="./"):
         """Download the dataset.
 
-        After download the compressed (zipped) dataset file, the function will automatically
-        decompress it and delete the original zipped file.
+        After download the compressed (zip or tar) dataset file, the function will automatically
+        decompress it and delete the original compressed file.
 
         You can apply some post process after download by overriding the function ``_post_download``.
         The _post_download function receives a single ``dataset_path`` as the parameter,
@@ -166,12 +172,14 @@ class BaseStructure:
         or filter out some files.
         """
         ensure_path_exists(save_path)
-        save_name = cls.__name__.replace("Structure", "") + ".zip"
+        save_name = cls.__name__.replace("Structure", "") + cls.archive_ext
         dataset_path, unzip_done = download_large_file_from_google_drive(
             cls.url, save_path=save_path, save_name=save_name, unzip=True
         )
-        if unzip_done:
-            os.remove(jpath(save_path, save_name))
+        if not unzip_done:
+            # Most likely a web page, e.g. asking to sign in.
+            raise DownloadError(f"The downloaded file is not a dataset archive: {dataset_path}")
+        os.remove(jpath(save_path, save_name))
         cls._post_download(dataset_path=dataset_path)
 
     @classmethod
@@ -247,7 +255,13 @@ class MusicNetStructure(BaseStructure):
     """Structure of MusicNet dataset"""
 
     #: Dataset URL
-    url = "https://homes.cs.washington.edu/~thickstn/media/musicnet.tar.gz"
+    url = "https://zenodo.org/records/5120004/files/musicnet.tar.gz?download=1"
+
+    #: Official download page, published by the authors of the dataset.
+    page_url = "https://zenodo.org/records/5120004"
+
+    #: Extension of the downloaded file
+    archive_ext = ".tar.gz"
 
     #: Label extension
     label_ext = ".csv"
@@ -302,6 +316,9 @@ class MaestroStructure(BaseStructure):
 
     #: Dataset URL
     url = "https://storage.googleapis.com/magentadata/datasets/maestro/v2.0.0/maestro-v2.0.0.zip"
+
+    #: Official download page
+    page_url = "https://magenta.tensorflow.org/datasets/maestro"
 
     #: Label extension
     label_ext = ".midi"
@@ -430,6 +447,9 @@ class McGillBillBoard(BaseStructure):
     #: Dataset URL
     url = "https://drive.google.com/uc?export=download&id=1A5VsFzl-KHEHmM9hWYCEeqH2KjGzluJg"
 
+    #: Official project page
+    page_url = "https://ddmal.ca/research/The_McGill_Billboard_Project_(Chord_Analysis_Dataset)/"
+
     #: File IDs to be ignored. The official label of 974 has wrong timestamps.
     ignore_ids = [353, 634, 974, 1106]
 
@@ -525,15 +545,21 @@ class McGillBillBoard(BaseStructure):
 class BeethovenSonatasStructure(BaseStructure):
     """Constant settings of BPS-FH dataset"""
 
-    #: Hosted dataset download url.
-    url = "https://drive.google.com/uc?export=download&id=1nYq2FB5LQfYJoXyYZl3XcklpJkCOnwhV"
+    #: Download url of the author's repository. The dataset is in the folder ``BPS_FH_Dataset``.
+    url = "https://github.com/Tsung-Ping/functional-harmony/archive/refs/heads/master.zip"
+
+    #: Repository of the author
+    page_url = "https://github.com/Tsung-Ping/functional-harmony"
 
 
 class MIR1KStructure(BaseStructure):
     """Constant settings of MIR-1K dataset."""
 
-    #: Download url of MIR-1K dataset
-    url = "http://mirlab.org/dataset/public/MIR-1K.zip"
+    #: Download url of MIR-1K dataset. This is an unofficial copy, since the official one is offline.
+    url = "https://huggingface.co/datasets/AnhP/Mir-1k-use-DJCM-training/resolve/main/MIR-1K.zip"
+
+    #: Web page of the unofficial copy
+    page_url = "https://huggingface.co/datasets/AnhP/Mir-1k-use-DJCM-training"
 
     #: Label extension
     label_ext = ".pv"
