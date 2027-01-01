@@ -13,6 +13,7 @@
 ### Bugs
 - Fixed interrupted downloads being reported as finished and leaving broken files behind.
 - Fixed checkpoints and the default soundfont being downloaded twice each time.
+- Updated the McGill BillBoard dataset to the folder layout of the official 2.0 release ([#91](https://github.com/Music-and-Culture-Technology-Lab/omnizart/issues/91), reported by @juldou). Song 0974 is now skipped, since its official label has wrong timestamps.
 - Fixed chord feature extraction crashing on songs with audio frames that have no label.
 - Fixed downloading large files from Google Drive, which changed its confirmation page.
 - Fixed `omnizart download-dataset` failing to remove the zip file when `--output` is not the current folder.

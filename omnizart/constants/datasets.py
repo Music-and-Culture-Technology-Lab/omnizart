@@ -410,10 +410,10 @@ class McGillBillBoard(BaseStructure):
     """Constant settings of McGill BillBoard dataset."""
 
     #: Path to the feature folder relative to dataset
-    feature_folder = "./McGill-Billboard-Features"
+    feature_folder = "./billboard-2.0-chordino"
 
     #: Path to the label folder relative to dataset
-    label_folder = "./McGill-Billboard-MIREX"
+    label_folder = "./billboard-2.0.1-mirex"
 
     #: Name of feature files
     feature_file_name = "bothchroma.csv"
@@ -430,8 +430,8 @@ class McGillBillBoard(BaseStructure):
     #: Dataset URL
     url = "https://drive.google.com/uc?export=download&id=1_K_Fof4zt1IQvs1aDmf-5wY0wHqgcPlC"
 
-    #: File IDs to be ignored
-    ignore_ids = [353, 634, 1106]
+    #: File IDs to be ignored. The official label of 974 has wrong timestamps.
+    ignore_ids = [353, 634, 974, 1106]
 
     @classmethod
     def _get_train_test_split_ids(cls, dataset_path):
