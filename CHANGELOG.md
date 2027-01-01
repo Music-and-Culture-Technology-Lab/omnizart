@@ -13,6 +13,7 @@
 ### Bugs
 - Fixed interrupted downloads being reported as finished and leaving broken files behind.
 - Fixed checkpoints and the default soundfont being downloaded twice each time.
+- Fixed chord feature extraction crashing on songs with audio frames that have no label.
 - Fixed downloading large files from Google Drive, which changed its confirmation page.
 - Fixed `omnizart download-dataset` failing to remove the zip file when `--output` is not the current folder.
 - Fixed chord transcription on Apple Silicon by adding an arm64 slice to the bundled NNLS Chroma Vamp plugin. The x86_64 and i386 slices are unchanged, so Intel machines are unaffected.
