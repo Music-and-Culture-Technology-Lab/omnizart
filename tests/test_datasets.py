@@ -43,6 +43,13 @@ def test_mcgill_data_pair(tmp_path):
     assert dset.McGillBillBoard.get_test_data_pair(str(tmp_path)) == expected("1001")
 
 
+@pytest.mark.parametrize("name", ["Ext-Su", "CMedia"])
+def test_unavailable_dataset(name, tmp_path):
+    result = CliRunner().invoke(entry, ["download-dataset", name, "-o", str(tmp_path)])
+    assert result.exit_code == 1
+    assert f"The {name} dataset is no longer available." in result.output
+
+
 def _serve(monkeypatch, content):
     def fake_download_once(url, out_path, **kwargs):  # pylint: disable=W0613
         with open(out_path, "wb") as out:

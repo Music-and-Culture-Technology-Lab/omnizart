@@ -13,14 +13,16 @@ Complete information of supported datasets are as following:
 +-----------+--------------+-----------+--------------+
 | MusicNet  | O            | MIR-1K    | O            |
 +-----------+--------------+-----------+--------------+
-| Maestro   | O            | CMedia    |              |
+| Maestro   | O            | CMedia    | X            |
 +-----------+--------------+-----------+--------------+
 | Pop       |              | Tonas     |              |
 +-----------+--------------+-----------+--------------+
-| Ext-Su    | O            | MedleyDB  |              |
+| Ext-Su    | X            | MedleyDB  |              |
 +-----------+--------------+-----------+--------------+
 | BillBoard | O            |           |              |
 +-----------+--------------+-----------+--------------+
+
+Datasets marked with X were downloadable before, but their sources no longer exist.
 
 """
 
@@ -372,8 +374,8 @@ class PopStructure(BaseStructure):
 class ExtSuStructure(BaseStructure):
     """Structure of Extended-Su dataset"""
 
-    #: Dataset URL
-    url = "https://drive.google.com/uc?export=download&id=1Miw9G2O1Y8g253RQ2uQ4udM5XMKB-9p8"
+    #: The dataset is no longer available.
+    url = None
 
     #: Label extension
     label_ext = ".mid"
@@ -625,8 +627,8 @@ class MIR1KStructure(BaseStructure):
 class CMediaStructure(BaseStructure):
     """Constant settings of CMedia dataset."""
 
-    #: Official download url provided by MIREX.
-    url = "https://drive.google.com/uc?export=download&id=15b298vSP9cPP8qARQwa2X_0dbzl6_Eu7"
+    #: The dataset is no longer available.
+    url = None
 
     #: Label extension
     label_ext = ".csv"

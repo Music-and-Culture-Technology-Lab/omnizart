@@ -179,7 +179,10 @@ def entry():
     "-o", "--output", default="./", help="Path for saving the downloaded dataset.", type=click.Path(writable=True)
 )
 def download_dataset(dataset, output):
-    """A quick command for downloading datasets."""
+    """A quick command for downloading datasets.
+
+    Ext-Su and CMedia are no longer available.
+    """
     from urllib.error import URLError
 
     import omnizart.constants.datasets as dset
@@ -194,6 +197,9 @@ def download_dataset(dataset, output):
         "mir1k": dset.MIR1KStructure,
         "cmedia": dset.CMediaStructure,
     }[dataset.lower()]
+    if struct.url is None:
+        raise click.ClickException(f"The {dataset} dataset is no longer available.")
+
     click.echo(f"Downloading {dataset} dataset and save to {output}")
     try:
         struct.download(save_path=output)

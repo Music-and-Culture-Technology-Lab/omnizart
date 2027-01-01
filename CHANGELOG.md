@@ -6,6 +6,9 @@
 - `omnizart download-checkpoints` can now be run again to continue after a failure. Finished files are verified with SHA-256 and skipped, and failed downloads are tried 3 times ([#39](https://github.com/Music-and-Culture-Technology-Lab/omnizart/issues/39), requested by @songww).
 - It now asks before replacing a local checkpoint that differs from the official one. Use `--overwrite` to replace without asking.
 
+### Removed
+- Ext-Su and CMedia can no longer be downloaded, since their sources are gone. `omnizart download-dataset` shows an error message for them. Existing copies still work.
+
 ### Security
 - Fixed code execution through a crafted `configurations.yaml` in a custom model folder ([#118](https://github.com/Music-and-Culture-Technology-Lab/omnizart/issues/118), reported by @r3vpwnx). YAML files are now loaded and written as plain data only. Only use model folders you trust: the TensorFlow model itself can still run code when loaded.
 - The vocal separation model archive is now extracted with the `data` filter, which refuses files that would be written outside the target folder.

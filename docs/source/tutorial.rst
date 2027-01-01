@@ -98,7 +98,8 @@ The supported datasets for feature processing are application-dependent, summari
 +-------------+-------+------+-------+------+-------+---------------+------+
 
 Before running the commands below, make sure to download the corresponding datasets first.
-This can be easily done in :ref:`Download Datasets`.
+This can be easily done in :ref:`Download Datasets`. Ext-Su is no longer available for download,
+so it only works if you already have a copy.
 
 .. code-block:: bash
 
@@ -136,8 +137,12 @@ Current supported datasets are:
 * `MusicNet <https://zenodo.org/records/5120004>`_ - MusicNet dataset with a collection of 330 freely-licensed classical music recordings.
 * `McGill <https://ddmal.ca/research/The_McGill_Billboard_Project_(Chord_Analysis_Dataset)/>`_ - McGill BillBoard dataset.
 * `BPS-FH <https://github.com/Tsung-Ping/functional-harmony>`_ - Beethoven Piano Sonata with Function Harmony dataset. Downloads the whole repository of the author, with the dataset in the folder ``BPS_FH_Dataset``.
-* Ext-Su - Extended Su dataset.
 * `MIR1K <https://huggingface.co/datasets/AnhP/Mir-1k-use-DJCM-training>`_ - MIR-1K dataset with 1000 short clips of Mandarin pop songs. This is an unofficial copy, since the official download is offline.
+
+The following datasets are no longer available, and the command only shows an error message for them:
+
+* Ext-Su - Extended Su dataset.
+* CMedia - Dataset of the MIREX 2020 singing transcription task.
 
 `MedleyDB <http://medleydb.weebly.com/>`_ (122 multitracks) is not supported by this command.
 Please get it from its website.
