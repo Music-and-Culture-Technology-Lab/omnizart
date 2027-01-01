@@ -45,7 +45,7 @@ All documents and docstrings use **reStructured Text** format. More informations
 ## Linters
 Uses flake8 and pylint for coding style check.
 
-To check with linters, execute `make check`.
+To check with linters, execute `make lint`.
 
 You don't have to achieve a perfect score on pylint check, just pass 9.5 points still counted as a successful check.
 
