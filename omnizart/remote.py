@@ -7,10 +7,10 @@ download *zipped* files from Google Drive.
 
 # pylint: disable=R0914,R0915,W0612
 import hashlib
+import html.parser
 import http.client
 import http.cookiejar
 import os
-import re
 import sys
 import time
 import urllib.parse
@@ -67,6 +67,10 @@ def _download_once(url, out_path, file_length=None, cookie_file=None, sha256=Non
         cookie_jar.load(cookie_file)
         opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(cookie_jar))
         resp = opener.open(url, timeout=TIMEOUT)
+        if "text/html" in resp.getheader("Content-Type", ""):
+            # Google Drive answers with a web page instead of the file, e.g. when the download quota is exceeded.
+            resp.close()
+            raise GDFileAccessLimited("The resource is temporarily unavailable due to file being overly accessed")
 
     expected_size = int(resp.getheader("Content-Length", -1))
     length = expected_size
@@ -204,6 +208,31 @@ def download(
     return os.path.abspath(out_path), unzip_done
 
 
+class _ConfirmFormParser(html.parser.HTMLParser):
+    """Collect the address and the hidden fields of the download form on Google Drive's warning page."""
+
+    def __init__(self):
+        super().__init__()
+        self.action = None
+        self.fields = {}
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        if tag == "form" and attrs.get("id") == "download-form":
+            self.action = attrs.get("action")
+        elif tag == "input" and attrs.get("type") == "hidden" and self.action is not None:
+            self.fields[attrs.get("name")] = attrs.get("value")
+
+
+def _parse_confirmed_url(page):
+    """Get the url behind the "Download anyway" button, or None if the page has no such button."""
+    parser = _ConfirmFormParser()
+    parser.feed(page)
+    if parser.action is None:
+        return None
+    return f"{parser.action}?{urllib.parse.urlencode(parser.fields)}"
+
+
 def download_large_file_from_google_drive(url, file_length=None, save_path="./", save_name=None, unzip=False):
     """Google Drive file downloader.
 
@@ -243,16 +272,17 @@ def download_large_file_from_google_drive(url, file_length=None, save_path="./",
 
     cookie_jar = http.cookiejar.MozillaCookieJar()
     opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(cookie_jar))
-    resp = opener.open(url, timeout=TIMEOUT)
+    with opener.open(url, timeout=TIMEOUT) as resp:
+        if "text/html" not in resp.getheader("Content-Type", ""):
+            # Actually a small file, without download confirmation.
+            return download(url, file_length=file_length, save_path=save_path, save_name=save_name, unzip=unzip)
+        page = resp.read().decode("UTF-8")
     cookie_jar.save("./.cookie")
-    cookie = resp.getheader("Set-Cookie")
-    resp_byte_list = resp.readlines()
-    page = b"".join(resp_byte_list)
-    if cookie is None and b"Virus scan warning" not in page:
-        # Actually a small file, without download confirmation.
-        return download(url, file_length=file_length, save_path=save_path, save_name=save_name, unzip=unzip)
 
-    page = page.decode("UTF-8")
+    confirmed_url = _parse_confirmed_url(page)
+    if confirmed_url is None:
+        raise GDFileAccessLimited("The resource is temporarily unavailable due to file being overly accessed")
+
     if file_length is None:
         # Parse the file size from the returned page content.
         hack_idx_start = page.find("(") + 1
@@ -267,17 +297,11 @@ def download_large_file_from_google_drive(url, file_length=None, save_path="./",
                 file_length = float(file_size[:idx]) * val
                 break
 
-    try:
-        if cookie:
-            cols = cookie.split("; ")
-            warn_col = [col for col in cols if "download_warning" in col][0]
-            confirm_id = warn_col.split("=")[1]
-        else:
-            confirm_id = re.findall("confirm=([0-9a-zA-Z]+)", page)[0]
-    except IndexError:
-        raise GDFileAccessLimited("The resource is temporarily unavailable due to file being overly accessed")
-
-    url = f"{url}&confirm={confirm_id}"
     return download(
-        url, file_length=file_length, save_path=save_path, save_name=save_name, cookie_file="./.cookie", unzip=unzip
+        confirmed_url,
+        file_length=file_length,
+        save_path=save_path,
+        save_name=save_name,
+        cookie_file="./.cookie",
+        unzip=unzip,
     )

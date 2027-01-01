@@ -13,6 +13,7 @@
 ### Bugs
 - Fixed interrupted downloads being reported as finished and leaving broken files behind.
 - Fixed checkpoints and the default soundfont being downloaded twice each time.
+- Fixed downloading large files from Google Drive, which changed its confirmation page.
 - Fixed chord transcription on Apple Silicon by adding an arm64 slice to the bundled NNLS Chroma Vamp plugin. The x86_64 and i386 slices are unchanged, so Intel machines are unaffected.
 
 ### Build & Dependencies
