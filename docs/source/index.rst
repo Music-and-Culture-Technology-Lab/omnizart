@@ -7,13 +7,18 @@
 OMNIZART: MUSIC TRANSCRIPTION MADE EASY
 =======================================
 
-.. figure:: ../../figures/features2.png
+.. figure:: ../../figures/features3.png
    :align: center
+   :figclass: light-only
+
+.. figure:: ../../figures/features3-dark.png
+   :align: center
+   :figclass: dark-only
 
 
 Omnizart is a Python library and a streamlined solution for automatic music transcription.
-This library gathers the research outcomes from `Music and Cultural Technology Lab <https://sites.google.com/view/mctl/home>`_, 
-analyzing polyphonic music and transcribes 
+This library gathers the research outcomes from `Music and Cultural Technology Lab <https://sites.google.com/view/mctl/home>`_,
+analyzing polyphonic music and transcribes
 **musical notes of instruments** :cite:`music`,
 **chord progression** :cite:`chord`,
 **drum events** :cite:`drum`,
@@ -46,7 +51,7 @@ Original song
 
 .. raw:: html
 
-   <iframe src="https://www.youtube-nocookie.com/embed/hjJhweRlE-A" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+   <iframe src="https://www.youtube-nocookie.com/embed/lzwZ2d-nouU" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
 
 Chord transcription
 
