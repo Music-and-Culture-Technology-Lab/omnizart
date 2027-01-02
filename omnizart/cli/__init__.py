@@ -1,5 +1,4 @@
-"""Command line interface of `omnizart`
-"""
+"""Command line interface of `omnizart`"""
 
 
 def silence_tensorflow():
@@ -11,4 +10,5 @@ def silence_tensorflow():
     """
     # pylint: disable=E0401,C0415
     from tensorflow.compat.v1 import logging as tf_logger
+
     tf_logger.set_verbosity(tf_logger.ERROR)

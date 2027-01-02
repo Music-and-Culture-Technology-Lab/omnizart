@@ -25,6 +25,7 @@ logger = get_logger("Patch CNN Transcription")
 
 class PatchCNNTranscription(BaseTranscription):
     """Application class of PatchCNN module."""
+
     def __init__(self, conf_path=None):
         super().__init__(PatchCNNSettings, conf_path=conf_path)
 
@@ -83,7 +84,7 @@ class PatchCNNTranscription(BaseTranscription):
             zzz=zzz,
             cenf=cenf,
             threshold=model_settings.inference.threshold,
-            max_method=model_settings.inference.max_method
+            max_method=model_settings.inference.max_method,
         )
         agg_f0 = aggregate_f0_info(contour, t_unit=model_settings.feature.hop_size)
 
@@ -133,7 +134,7 @@ class PatchCNNTranscription(BaseTranscription):
 
         struct = d_struct.MIR1KStructure
 
-        ## Below are examples of dealing with multiple supported datasets.  # noqa: E266
+        ## Below are examples of dealing with multiple supported datasets.
         # dataset_type = resolve_dataset_type(
         #     dataset_path,
         #     keywords={"maps": "maps", "musicnet": "musicnet", "maestro": "maestro", "rhythm": "pop", "pop": "pop"}
@@ -172,15 +173,13 @@ class PatchCNNTranscription(BaseTranscription):
 
         # Feature extraction
         logger.info(
-            "Start extracting the training feature. "
-            "This may take time to finish and affect the computer's performance"
+            "Start extracting the training feature. This may take time to finish and affect the computer's performance"
         )
         _parallel_feature_extraction(
             train_data_pair, out_path=train_feat_out_path, feat_settings=settings.feature, num_threads=num_threads
         )
         logger.info(
-            "Start extracting the testing feature. "
-            "This may take time to finish and affect the computer's performance"
+            "Start extracting the testing feature. This may take time to finish and affect the computer's performance"
         )
         _parallel_feature_extraction(
             test_data_pair, out_path=test_feat_out_path, feat_settings=settings.feature, num_threads=num_threads
@@ -224,15 +223,13 @@ class PatchCNNTranscription(BaseTranscription):
         output_types = (tf.float32, tf.float32)
         output_shapes = ((settings.feature.patch_size, settings.feature.patch_size, 1), (2))
         train_dataset = PatchCNNDatasetLoader(
-                feature_files=train_feat_files,
-                num_samples=settings.training.epoch * settings.training.batch_size * settings.training.steps
-            ) \
-            .get_dataset(settings.training.batch_size, output_types=output_types, output_shapes=output_shapes)
+            feature_files=train_feat_files,
+            num_samples=settings.training.epoch * settings.training.batch_size * settings.training.steps,
+        ).get_dataset(settings.training.batch_size, output_types=output_types, output_shapes=output_shapes)
         val_dataset = PatchCNNDatasetLoader(
-                feature_files=val_feat_files,
-                num_samples=settings.training.epoch * settings.training.val_batch_size * settings.training.val_steps
-            ) \
-            .get_dataset(settings.training.val_batch_size, output_types=output_types, output_shapes=output_shapes)
+            feature_files=val_feat_files,
+            num_samples=settings.training.epoch * settings.training.val_batch_size * settings.training.val_steps,
+        ).get_dataset(settings.training.val_batch_size, output_types=output_types, output_shapes=output_shapes)
 
         if input_model_path is None:
             logger.info("Constructing new model")
@@ -246,7 +243,7 @@ class PatchCNNTranscription(BaseTranscription):
         if model_name is None:
             model_name = str(datetime.now()).replace(" ", "_")
         if not model_name.startswith(settings.model.save_prefix):
-            model_name = settings.model.save_prefix + "_" + model_name
+            model_name = f"{settings.model.save_prefix}_{model_name}"
         model_save_path = jpath(settings.model.save_path, model_name)
         ensure_path_exists(model_save_path)
         write_yaml(settings.to_json(), jpath(model_save_path, "configurations.yaml"))
@@ -256,7 +253,7 @@ class PatchCNNTranscription(BaseTranscription):
         logger.info("Constrcuting callbacks")
         callbacks = [
             tf.keras.callbacks.EarlyStopping(patience=settings.training.early_stop),
-            tf.keras.callbacks.ModelCheckpoint(jpath(model_save_path, "weights.h5"), save_weights_only=True)
+            tf.keras.callbacks.ModelCheckpoint(jpath(model_save_path, "weights.h5"), save_weights_only=True),
         ]
         logger.info("Callback list: %s", callbacks)
 
@@ -269,7 +266,7 @@ class PatchCNNTranscription(BaseTranscription):
             validation_steps=settings.training.val_steps,
             callbacks=callbacks,
             use_multiprocessing=True,
-            workers=8
+            workers=8,
         )
         return model_save_path, history
 
@@ -353,7 +350,7 @@ def _parallel_feature_extraction(data_pair_list, out_path, feat_settings, num_th
             max_workers=num_threads,
             use_thread=True,
             chunk_size=num_threads,
-            **feat_params
+            **feat_params,
         )
     )
     for idx, ((feat, mapping, zzz, label), audio_idx) in iters:
@@ -363,7 +360,7 @@ def _parallel_feature_extraction(data_pair_list, out_path, feat_settings, num_th
         print(f"Progress: {idx + 1}/{len(data_pair_list)} - {audio}", end="\r")
 
         filename = get_filename(audio)
-        out_hdf = jpath(out_path, filename + ".hdf")
+        out_hdf = jpath(out_path, f"{filename}.hdf")
         with h5py.File(out_hdf, "w") as out_f:
             out_f.create_dataset("feature", data=feat)
             out_f.create_dataset("mapping", data=mapping)
@@ -374,6 +371,7 @@ def _parallel_feature_extraction(data_pair_list, out_path, feat_settings, num_th
 
 class PatchCNNDatasetLoader(BaseDatasetLoader):
     """Dataset loader for PatchCNN module."""
+
     def _get_feature(self, hdf_name, slice_start):
-        feat = self.hdf_refs[hdf_name][self.feat_col_name][slice_start:slice_start + self.slice_hop].squeeze()
+        feat = self.hdf_refs[hdf_name][self.feat_col_name][slice_start : slice_start + self.slice_hop].squeeze()
         return np.expand_dims(feat, axis=-1)

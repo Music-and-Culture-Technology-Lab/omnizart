@@ -9,29 +9,27 @@ all: lint test
 # --------------------------------------------------------------
 
 .PHONY: lint
-lint: check-flake check-pylint
+lint: check-ruff check-pylint
 
-.PHONY: check-flake
-check-flake:
-	@echo "Checking with flake..."
-	@flake8 --config .config/flake $(CHECK_SRC)
+.PHONY: check-ruff
+check-ruff:
+	@echo "Checking with ruff..."
+	@ruff check $(CHECK_SRC)
 
 .PHONY: check-pylint
 check-pylint:
 	@echo "Checking with pylint..."
 	@pylint --fail-under 9.5 --rcfile .config/pylintrc $(CHECK_SRC)
 
-.PHONY: check-black
-check-black:
-	@echo "Checking with black..."
-	@black --check $(CHECK_SRC)
+.PHONY: check-format
+check-format:
+	@echo "Checking format with ruff..."
+	@ruff format --check $(CHECK_SRC)
 
 .PHONY: format
 format:
-	@echo "Format code with black"
-	@black $(CHECK_SRC)
-	@echo "Format code with yapf"
-	@yapf $(CHECK_SRC) --in-place --recursive --style .config/yapf.style
+	@echo "Format code with ruff"
+	@ruff format $(CHECK_SRC)
 
 # --------------------------------------------------------------
 # Unittest
@@ -46,20 +44,13 @@ test:
 # Other convenient utilities
 # --------------------------------------------------------------
 
-.PHONY: export
-export:
-	@echo "Exporting requirements.txt and setup.py"
-	@poetry export -f requirements.txt -o requirements.txt
-	@./scripts/create_setup.sh
-
 .PHONY: install
 install:
 	@./scripts/install.sh venv
 
 .PHONY: install-dev
 install-dev:
-	@poetry config virtualenvs.create false
-	@poetry install
+	@pip install -e ".[dev,docs]"
 	@./scripts/gdrive.sh https://drive.google.com/file/d/10i8z1zH60a2coKEst47lELdkvZUmgd1b/view?usp=sharing
 	@unzip resource.zip
 	@mv resource/* tests/resource
@@ -69,7 +60,6 @@ install-dev:
 .PHONY: clean
 clean:
 	@rm -rf .venv/
-	@rm -rf ~/.cache/pypoetry/
 
 
 .PHONY: build-docker

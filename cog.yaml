@@ -1,19 +1,16 @@
+# Reference: https://github.com/replicate/cog/blob/main/docs/yaml.md
 build:
   gpu: true
-  python_version: "3.8"
+  python_version: "3.12"
   system_packages:
-    - "libgl1-mesa-glx"
-    - "libglib2.0-0"
-    - "libsndfile1-dev"
+    - "build-essential"
     - "ffmpeg"
-  python_packages:
-    - "ipython==7.30.1"
-    - "numpy==1.21.4"
+    - "libfluidsynth3"
+    - "libsndfile1"
+  python_requirements: requirements-cog.txt
   run:
-    - pip install -U pip
-    - pip install --upgrade cython
-    - pip install omnizart
-    - apt-get update && apt-get install -y fluidsynth
-    - pip install pyfluidsynth
+    # These need Cython/numpy at build time but do not declare it, so they have to be built without isolation,
+    # after the packages in requirements-cog.txt.
+    - python -m pip install --break-system-packages --no-build-isolation "madmom>=0.16.1" "vamp>=1.1.0"
 
-predict: "scripts/predict.py:Predictor"
+run: "scripts/predict.py:Runner"

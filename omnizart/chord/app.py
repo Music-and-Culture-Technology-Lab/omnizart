@@ -24,6 +24,7 @@ logger = get_logger("Chord Application")
 
 class ChordTranscription(BaseTranscription):
     """Application class for chord transcription."""
+
     def __init__(self, conf_path=None):
         super().__init__(ChordSettings, conf_path=conf_path)
         self.custom_objects = {"MultiHeadAttention": MultiHeadAttention}
@@ -65,9 +66,9 @@ class ChordTranscription(BaseTranscription):
         logger.info("Preparing feature for model prediction")
         pad_size = settings.feature.segment_width // 2
         chroma_pad = np.pad(chroma, ((pad_size, pad_size), (0, 0)), constant_values=0)
-        segments = np.array([
-            chroma_pad[i-pad_size:i+pad_size+1] for i in range(pad_size, pad_size+len(chroma))  # noqa: E226
-        ])
+        segments = np.array(
+            [chroma_pad[i - pad_size : i + pad_size + 1] for i in range(pad_size, pad_size + len(chroma))]
+        )
         segments = segments.reshape([-1, chroma.shape[1] * settings.feature.segment_width])
 
         num_steps = settings.feature.num_steps
@@ -160,18 +161,16 @@ class ChordTranscription(BaseTranscription):
         output_types = (tf.float32, (tf.int32, tf.int32))
         output_shapes = (
             [settings.feature.num_steps, settings.feature.segment_width * 24],
-            ([settings.feature.num_steps], [settings.feature.num_steps])
+            ([settings.feature.num_steps], [settings.feature.num_steps]),
         )
         train_dataset = McGillDatasetLoader(
-                feature_files=train_feat_files,
-                num_samples=settings.training.epoch * settings.training.batch_size * settings.training.steps
-            ) \
-            .get_dataset(settings.training.batch_size, output_types=output_types, output_shapes=output_shapes)
+            feature_files=train_feat_files,
+            num_samples=settings.training.epoch * settings.training.batch_size * settings.training.steps,
+        ).get_dataset(settings.training.batch_size, output_types=output_types, output_shapes=output_shapes)
         val_dataset = McGillDatasetLoader(
-                feature_files=val_feat_files,
-                num_samples=settings.training.epoch * settings.training.val_batch_size * settings.training.val_steps
-            ) \
-            .get_dataset(settings.training.batch_size, output_types=output_types, output_shapes=output_shapes)
+            feature_files=val_feat_files,
+            num_samples=settings.training.epoch * settings.training.val_batch_size * settings.training.val_steps,
+        ).get_dataset(settings.training.batch_size, output_types=output_types, output_shapes=output_shapes)
 
         if input_model_path is None:
             logger.info("Constructing new model")
@@ -181,7 +180,7 @@ class ChordTranscription(BaseTranscription):
             settings.training.init_learning_rate,
             decay_steps=settings.training.steps,
             decay_rate=settings.training.learning_rate_decay,
-            staircase=True
+            staircase=True,
         )
         optimizer = tf.keras.optimizers.Adam(learning_rate=learninig_rate, clipvalue=1)
         model.compile(optimizer=optimizer, loss=chord_loss_func, metrics=["accuracy"])
@@ -190,7 +189,7 @@ class ChordTranscription(BaseTranscription):
         if model_name is None:
             model_name = str(datetime.now()).replace(" ", "_")
         if not model_name.startswith(settings.model.save_prefix):
-            model_name = settings.model.save_prefix + "_" + model_name
+            model_name = f"{settings.model.save_prefix}_{model_name}"
         model_save_path = jpath(settings.model.save_path, model_name)
         ensure_path_exists(model_save_path)
         write_yaml(settings.to_json(), jpath(model_save_path, "configurations.yaml"))
@@ -199,7 +198,7 @@ class ChordTranscription(BaseTranscription):
         callbacks = [
             tf.keras.callbacks.EarlyStopping(patience=settings.training.early_stop, monitor="val_loss"),
             tf.keras.callbacks.ModelCheckpoint(model_save_path, monitor="val_loss"),
-            ReduceSlope()
+            ReduceSlope(),
         ]
 
         history = model.fit(
@@ -208,7 +207,7 @@ class ChordTranscription(BaseTranscription):
             epochs=settings.training.epoch,
             steps_per_epoch=settings.training.steps,
             validation_steps=settings.training.val_steps,
-            callbacks=callbacks
+            callbacks=callbacks,
         )
         return history
 
@@ -228,7 +227,7 @@ class ChordTranscription(BaseTranscription):
             enc_input_emb_size=settings.model.enc_input_emb_size,
             dec_input_emb_size=settings.model.dec_input_emb_size,
             dropout_rate=settings.model.dropout_rate,
-            annealing_rate=settings.model.annealing_rate
+            annealing_rate=settings.model.annealing_rate,
         )
 
 
@@ -238,19 +237,14 @@ def _extract_feature_arg_wrapper(input_tup, **kwargs):
 
 def _parallel_feature_extraction(data_pair, out_path, num_threads=4):
     iters = enumerate(
-        parallel_generator(
-            _extract_feature_arg_wrapper,
-            data_pair,
-            max_workers=num_threads,
-            chunk_size=num_threads
-        )
+        parallel_generator(_extract_feature_arg_wrapper, data_pair, max_workers=num_threads, chunk_size=num_threads)
     )
     for idx, ((feature), feat_idx) in iters:
         f_name = os.path.dirname(data_pair[feat_idx][0])
 
         # logger.info("Progress: %d/%d - %s", idx + 1, len(data_pair), f_name)
-        print(f"Progress: {idx+1}/{len(data_pair)} - {f_name}", end="\r")
-        out_hdf = jpath(out_path, os.path.basename(f_name) + ".hdf")
+        print(f"Progress: {idx + 1}/{len(data_pair)} - {f_name}", end="\r")
+        out_hdf = jpath(out_path, f"{os.path.basename(f_name)}.hdf")
         _write_feature(feature, out_path=out_hdf)
 
 
@@ -279,29 +273,24 @@ class McGillDatasetLoader(BaseDatasetLoader):
         gt_chord -> Ground-truth chord label.
         gt_chord_change -> Ground-truth chord change label.
     """
+
     def __init__(self, feature_folder=None, feature_files=None, num_samples=100, slice_hop=1):
         super().__init__(
             feature_folder=feature_folder,
             feature_files=feature_files,
             num_samples=num_samples,
             slice_hop=slice_hop,
-            feat_col_name="chroma"
+            feat_col_name="chroma",
         )
 
     def _get_label(self, hdf_name, slice_start):
-        gt_chord = self.hdf_refs[hdf_name]["chord"][slice_start:slice_start + self.slice_hop].squeeze()
-        gt_chord_change = self.hdf_refs[hdf_name]["chord_change"][slice_start:slice_start + self.slice_hop].squeeze()
+        gt_chord = self.hdf_refs[hdf_name]["chord"][slice_start : slice_start + self.slice_hop].squeeze()
+        gt_chord_change = self.hdf_refs[hdf_name]["chord_change"][slice_start : slice_start + self.slice_hop].squeeze()
         return gt_chord, gt_chord_change
 
 
 def chord_loss_func(
-    chord,
-    chord_change,
-    logits,
-    chord_change_logits,
-    out_classes=26,
-    lambda_loss_c=1,
-    lambda_loss_ct=3
+    chord, chord_change, logits, chord_change_logits, out_classes=26, lambda_loss_c=1, lambda_loss_ct=3
 ):
     exp_cc_logits = tf.nn.sigmoid_cross_entropy_with_logits(
         labels=tf.cast(chord_change, tf.float32), logits=chord_change_logits

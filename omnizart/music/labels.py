@@ -34,6 +34,7 @@ class LabelType:
         * frame-stream: same as ``note-stream``. To truely output duration channel only \
         for each instrument, use ``true-frame-stream`` mode.
     """
+
     def __init__(self, mode):
         self.mode = mode
 
@@ -50,7 +51,7 @@ class LabelType:
             "true-frame-stream": {"conversion_func": self.multi_inst_frm, "out_classes": 12},
             "frame-stream": {"conversion_func": self.multi_inst_note, "out_classes": 23},
             "note-stream": {"conversion_func": self.multi_inst_note, "out_classes": 23},
-            "pop-note-stream": {"conversion_func": self.multi_pop_note, "out_classes": 13}
+            "pop-note-stream": {"conversion_func": self.multi_pop_note, "out_classes": 13},
         }
         if mode not in self.mode_mapping:
             raise ValueError(f"Available mode: {self.mode_mapping.keys()}. Provided: {mode}")
@@ -84,9 +85,7 @@ class LabelType:
 
     def get_frame_onset(self, label):
         frame = self.get_frame(label)
-        onset = label_conversion(
-            label, channel_mapping=self._note_channel_mapping, onsets=True, mpe=True
-        )
+        onset = label_conversion(label, channel_mapping=self._note_channel_mapping, onsets=True, mpe=True)
 
         frame[:, :, 1] -= onset
         frm_on = np.dstack([frame, onset])
@@ -106,37 +105,27 @@ class LabelType:
         out = np.zeros(onsets.shape[:-1] + (23,))
 
         for i in range(self._classical_midi_types):
-            out[:, :, i*2+2] = onsets[:, :, i]  # noqa: E226
-            out[:, :, i*2+1] = dura[:, :, i]  # noqa: E226
+            out[:, :, i * 2 + 2] = onsets[:, :, i]
+            out[:, :, i * 2 + 1] = dura[:, :, i]
         out[:, :, 0] = 1 - np.sum(out[:, :, 1:], axis=2)
 
         return out
 
     def multi_pop_note(self, label):
-        onsets = label_conversion(
-            label, onsets=True, channel_mapping=self._pop_channel_mapping
-        )
-        dura = label_conversion(
-            label, channel_mapping=self._pop_channel_mapping
-        ) - onsets
+        onsets = label_conversion(label, onsets=True, channel_mapping=self._pop_channel_mapping)
+        dura = label_conversion(label, channel_mapping=self._pop_channel_mapping) - onsets
         out = np.zeros(onsets.shape[:-1] + (13,))
 
         for i in range(self._pop_midi_types):
-            out[:, :, i*2+2] = onsets[:, :, i]  # noqa: E226
-            out[:, :, i*2+1] = dura[:, :, i]  # noqa: E226
+            out[:, :, i * 2 + 2] = onsets[:, :, i]
+            out[:, :, i * 2 + 1] = dura[:, :, i]
         out[:, :, 0] = 1 - np.sum(out[:, :, 1:], axis=2)
 
         return out
 
 
 def label_conversion(
-    label,
-    ori_feature_size=352,
-    feature_num=352,
-    base=88,
-    mpe=False,
-    onsets=False,
-    channel_mapping=None
+    label, ori_feature_size=352, feature_num=352, base=88, mpe=False, onsets=False, channel_mapping=None
 ):
     """Converts the customized label format into numpy array.
 
@@ -168,10 +157,10 @@ def label_conversion(
     scale = ori_feature_size // base
 
     if channel_mapping is None:
-        channel_mapping = {i: i+1 for i in range(128)}  # noqa: E226
+        channel_mapping = {i: i + 1 for i in range(128)}
 
     inst_num = len(set(channel_mapping.values()))
-    output = np.zeros((len(label), ori_feature_size, inst_num))  # noqa: E226
+    output = np.zeros((len(label), ori_feature_size, inst_num))
     for t, lab in enumerate(label):
         if len(lab) == 0:
             continue
@@ -184,10 +173,10 @@ def label_conversion(
 
                 pitch = int(pitch)
                 channel = channel_mapping[inst] - 1
-                output[t, pitch*scale:(pitch+1)*scale, channel] = prob  # noqa: E226
+                output[t, pitch * scale : (pitch + 1) * scale, channel] = prob
 
     if not onsets:
-        output[output>0] = 1  # noqa: E225
+        output[output > 0] = 1
 
     pad_b = (feature_num - output.shape[1]) // 2
     pad_t = feature_num - pad_b - output.shape[1]
@@ -212,6 +201,7 @@ class BaseLabelExtraction(metaclass=abc.ABCMeta):
     omnizart.music.labels.label_conversion:
 
     """
+
     @classmethod
     @abc.abstractmethod
     def load_label(cls, label_path):  # -> list[Label]
@@ -250,12 +240,12 @@ class BaseLabelExtraction(metaclass=abc.ABCMeta):
             probabilities will be in a 'fade-out' manner until the note offset.
         """
         for idx, label_path in enumerate(label_list):
-            print(f"Progress: {idx+1}/{len(label_list)} - {label_path}" + " "*6, end="\r")  # noqa: E226
+            print(f"Progress: {idx + 1}/{len(label_list)} - {label_path}{' ' * 6}", end="\r")
             label_obj = cls.extract_label(label_path, t_unit=t_unit, onset_len_sec=onset_len_sec)
             basename = os.path.basename(label_path)  # File name with extension
             filename, _ = os.path.splitext(basename)  # File name without extension
             output_name = cls.name_transform(filename)  # Output the same name as feature file
-            output_path = os.path.join(out_path, output_name + ".pickle")
+            output_path = os.path.join(out_path, f"{output_name}.pickle")
             dump_pickle(label_obj, output_path)
         print("")
 
@@ -318,6 +308,7 @@ class BaseLabelExtraction(metaclass=abc.ABCMeta):
 
 class MaestroLabelExtraction(BaseLabelExtraction):
     """Label extraction class for Maestro dataset"""
+
     @classmethod
     def load_label(cls, label_path):
         return dset.MaestroStructure.load_label(label_path)
@@ -325,6 +316,7 @@ class MaestroLabelExtraction(BaseLabelExtraction):
 
 class MapsLabelExtraction(BaseLabelExtraction):
     """Label extraction class for Maps dataset"""
+
     @classmethod
     def load_label(cls, label_path):
         return dset.MapsStructure.load_label(label_path)
@@ -332,6 +324,7 @@ class MapsLabelExtraction(BaseLabelExtraction):
 
 class MusicNetLabelExtraction(BaseLabelExtraction):
     """Label extraction class for MusicNet dataset"""
+
     @classmethod
     def load_label(cls, label_path):
         return dset.MusicNetStructure.load_label(label_path)
@@ -346,6 +339,7 @@ class SuLabelExtraction(MaestroLabelExtraction):
 
 class PopLabelExtraction(MaestroLabelExtraction):
     """Label extraction class for Pop Rhythm dataset"""
+
     @classmethod
     def name_transform(cls, name):
         return name.replace("align_mid", "ytd_audio")

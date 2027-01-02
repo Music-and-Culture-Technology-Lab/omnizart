@@ -1,12 +1,17 @@
-# -*- coding: utf-8 -*-
 """
 Author: Lisu
 
 Mantainer: BreezeWhite
 """
+
 # pylint: disable=C0103,W0102,R0914
 import numpy as np
 import scipy
+
+try:
+    from scipy.signal.windows import blackmanharris
+except ImportError:
+    from scipy.signal import blackmanharris
 
 from omnizart.io import load_audio
 from omnizart.utils import get_logger, parallel_generator
@@ -21,7 +26,7 @@ def STFT(x, fr, fs, Hop, h):
     window_size = len(h)
     f = fs * np.linspace(0, 0.5, np.round(N / 2).astype("int"), endpoint=True)
     Lh = int(np.floor(float(window_size - 1) / 2))
-    tfr = np.zeros((int(N), len(t)), dtype=np.float)
+    tfr = np.zeros((int(N), len(t)), dtype=float)
 
     for icol, ti in enumerate(t):
         ti = int(ti)
@@ -61,7 +66,7 @@ def freq_to_log_freq_mapping(tfr, f, fr, fc, tc, NumPerOct):
             break
 
     Nest = len(central_freq)
-    freq_band_transformation = np.zeros((Nest - 1, len(f)), dtype=np.float)
+    freq_band_transformation = np.zeros((Nest - 1, len(f)), dtype=float)
     for i in range(1, Nest - 1):
         left = int(round(central_freq[i - 1] / fr))
         right = int(round(central_freq[i + 1] / fr) + 1)
@@ -72,9 +77,13 @@ def freq_to_log_freq_mapping(tfr, f, fr, fc, tc, NumPerOct):
         else:
             for j in range(left, right):
                 if f[j] > central_freq[i - 1] and f[j] < central_freq[i]:
-                    freq_band_transformation[i, j] = (f[j] - central_freq[i-1]) / (central_freq[i] - central_freq[i-1])
-                elif f[j] > central_freq[i] and f[j] < central_freq[i+1]:
-                    freq_band_transformation[i, j] = (central_freq[i+1] - f[j]) / (central_freq[i+1] - central_freq[i])
+                    freq_band_transformation[i, j] = (f[j] - central_freq[i - 1]) / (
+                        central_freq[i] - central_freq[i - 1]
+                    )
+                elif f[j] > central_freq[i] and f[j] < central_freq[i + 1]:
+                    freq_band_transformation[i, j] = (central_freq[i + 1] - f[j]) / (
+                        central_freq[i + 1] - central_freq[i]
+                    )
     tfrL = np.dot(freq_band_transformation, tfr)
     return tfrL, central_freq
 
@@ -91,9 +100,9 @@ def quef_to_log_freq_mapping(ceps, q, fs, fc, tc, NumPerOct):
             central_freq.append(cen_freq)
         else:
             break
-    f = 1 / (q+1e-9)
+    f = 1 / (q + 1e-9)
     Nest = len(central_freq)
-    freq_band_transformation = np.zeros((Nest - 1, len(f)), dtype=np.float)
+    freq_band_transformation = np.zeros((Nest - 1, len(f)), dtype=float)
     for i in range(1, Nest - 1):
         for j in range(int(round(fs / central_freq[i + 1])), int(round(fs / central_freq[i - 1]) + 1)):
             if f[j] > central_freq[i - 1] and f[j] < central_freq[i]:
@@ -101,7 +110,7 @@ def quef_to_log_freq_mapping(ceps, q, fs, fc, tc, NumPerOct):
             elif f[j] > central_freq[i] and f[j] < central_freq[i + 1]:
                 freq_band_transformation[i, j] = (central_freq[i + 1] - f[j]) / (central_freq[i + 1] - central_freq[i])
 
-    tfrL = np.dot(freq_band_transformation[:, :len(ceps)], ceps)
+    tfrL = np.dot(freq_band_transformation[:, : len(ceps)], ceps)
     return tfrL, central_freq
 
 
@@ -124,11 +133,11 @@ def cfp_filterbank(x, fr, fs, Hop, h, fc, tc, g, bin_per_octave):
                 tfr = np.real(np.fft.fft(ceps, axis=0)) / np.sqrt(N)
                 tfr = nonlinear_func(tfr, g[gc], fc_idx)
 
-    tfr0 = tfr0[:int(round(N / 2)), :]
-    tfr = tfr[:int(round(N / 2)), :]
-    ceps = ceps[:int(round(N / 2)), :]
+    tfr0 = tfr0[: int(round(N / 2)), :]
+    tfr = tfr[: int(round(N / 2)), :]
+    ceps = ceps[: int(round(N / 2)), :]
 
-    HighFreqIdx = int(round((1/tc) / fr) + 1)
+    HighFreqIdx = int(round((1 / tc) / fr) + 1)
     f = f[:HighFreqIdx]
     tfr0 = tfr0[:HighFreqIdx, :]
     tfr = tfr[:HighFreqIdx, :]
@@ -148,7 +157,7 @@ def parallel_extract(x, samples, max_sample, fr, fs, Hop, h, fc, tc, g, bin_per_
     iters = np.ceil(samples / max_sample).astype("int")
     tmpL0, tmpLF, tmpLQ, tmpZ = {}, {}, {}, {}
 
-    slice_list = [x[i * freq_width:(i+1) * freq_width] for i in range(iters)]
+    slice_list = [x[i * freq_width : (i + 1) * freq_width] for i in range(iters)]
 
     feat_generator = enumerate(
         parallel_generator(
@@ -162,10 +171,11 @@ def parallel_extract(x, samples, max_sample, fr, fs, Hop, h, fc, tc, g, bin_per_
             tc=tc,
             g=g,
             bin_per_octave=bin_per_octave,
-            max_workers=3)
+            max_workers=3,
+        )
     )
     for idx, (feat_list, slice_idx) in feat_generator:
-        logger.debug("Slice feature extracted: %d/%d", idx+1, len(slice_list))
+        logger.debug("Slice feature extracted: %d/%d", idx + 1, len(slice_list))
         tfrL0, tfrLF, tfrLQ, f, q, t, cen_freq = feat_list
         tmpL0[slice_idx] = tfrL0
         tmpLF[slice_idx] = tfrLF
@@ -211,7 +221,7 @@ def _extract_cfp(
     win_size=7939,
     fr=2.0,
     fc=27.5,
-    tc=1/4487.0,
+    tc=1 / 4487.0,
     g=[0.24, 0.6, 1],
     bin_per_octave=48,
     down_fs=44100,
@@ -223,7 +233,7 @@ def _extract_cfp(
 
     Hop = round(down_fs * hop)
     x = x.astype("float32")
-    h = scipy.signal.blackmanharris(win_size)  # window size
+    h = blackmanharris(win_size)  # window size
     g = np.array(g)
 
     samples = np.floor(len(x) / Hop).astype("int")
@@ -306,15 +316,7 @@ def extract_cfp(filename, down_fs=44100, **kwargs):
     return _extract_cfp(x, fs, down_fs=fs, **kwargs)
 
 
-def _extract_vocal_cfp(
-    x,
-    fs,
-    hop=0.02,
-    fr=2.0,
-    fc=80.0,
-    tc=1/1000,
-    **kwargs
-):
+def _extract_vocal_cfp(x, fs, hop=0.02, fr=2.0, fc=80.0, tc=1 / 1000, **kwargs):
     logger.debug("Extract three types of CFP with different window sizes.")
     high_z, high_spec, _, _, _ = _extract_cfp(x, fs, win_size=743, hop=hop, fr=fr, fc=fc, tc=tc, **kwargs)
     med_z, med_spec, _, _, _ = _extract_cfp(x, fs, win_size=372, hop=hop, fr=fr, fc=fc, tc=tc, **kwargs)
@@ -360,11 +362,11 @@ def extract_patch_cfp(
     win_size=2049,
     fr=2.0,
     fc=80.0,
-    tc=1/1000.0,
+    tc=1 / 1000.0,
     g=[0.24, 0.6, 1],
     bin_per_octave=48,
     down_fs=16000,
-    max_sample=2000
+    max_sample=2000,
 ):
     """Extract patch CFP feature for PatchCNN module.
 
@@ -420,7 +422,7 @@ def extract_patch_cfp(
         tc=tc,
         g=g,
         bin_per_octave=bin_per_octave,
-        max_sample=max_sample
+        max_sample=max_sample,
     )
 
     half_ps = patch_size // 2
@@ -445,7 +447,7 @@ def extract_patch_cfp(
                 logger.error("The given audio is too long. Please clip the audio.")
 
     # Remove padding
-    data = data[:counter - 1][half_ps:-half_ps]
-    mapping = mapping[:counter - 1][half_ps:-half_ps]
+    data = data[: counter - 1][half_ps:-half_ps]
+    mapping = mapping[: counter - 1][half_ps:-half_ps]
     pad_z = pad_z[:-half_ps, half_ps:-half_ps]
     return data, mapping, pad_z, cenf

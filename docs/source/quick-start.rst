@@ -32,6 +32,40 @@ Use ``pip`` to install the latest stable version.
     omnizart download-checkpoints
 
 
+Using uv
+********
+
+`uv <https://docs.astral.sh/uv/getting-started/installation/>`_ installs Omnizart from source,
+and sets up the Python version for you. Python 3.8 to 3.14 are supported.
+The system packages listed above are needed as well.
+
+.. code-block:: bash
+
+    # Clone the omnizart repository from GitHub
+    git clone https://github.com/Music-and-Culture-Technology-Lab/omnizart.git
+    cd omnizart
+
+    # Create and activate a virtual environment
+    uv venv --python 3.14
+    source .venv/bin/activate
+
+    # Install Omnizart. The flag '-e' makes it much faster once the checkpoints are downloaded.
+    uv pip install -e .
+
+    # Then download the checkpoints
+    omnizart download-checkpoints
+
+For development, install with ``uv pip install -e ".[dev,docs]"`` instead.
+
+
+Downloading checkpoints
+***********************
+
+If ``omnizart download-checkpoints`` is interrupted, run it again: finished files are verified and skipped.
+It asks before replacing a local checkpoint that differs from the official one, such as your own fine-tuned
+model. Add ``--overwrite`` to replace them without asking.
+
+
 Development installation
 ************************
 
@@ -48,7 +82,8 @@ creates a virtual environment under the directory *omnizart/* by default.
     make install
 
     # Install Dev dependencies, since they will not be installed by default
-    make install-dev
+    source .venv/bin/activate
+    pip install -e ".[dev,docs]"
 
 
 CLI

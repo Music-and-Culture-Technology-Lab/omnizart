@@ -47,7 +47,7 @@ def extract_feature_label(feat_path, lab_path, segment_width=21, segment_hop=5, 
 def load_label(lab_path):
     """Load and parse the label into the desired format for later process."""
     label = []
-    with open(lab_path, "r") as lab_fp:
+    with open(lab_path) as lab_fp:
         for line in lab_fp:
             data = line.strip().split("\t")
             if len(data) == 3:
@@ -71,8 +71,8 @@ def load_feature(feat_path, label):
         chord = filtered_label["chord"][0]
         root = chord.split(":")[0]
         if "b" in root:
-            root, quality = chord.split(':')
-            chord = ENHARMONIC_TABLE[root] + ':' + quality
+            root, quality = chord.split(":")
+            chord = f"{ENHARMONIC_TABLE[root]}:{quality}"
         chord_int = CHORD_INT_MAPPING[chord]
         chord_change = 0 if chord_int == pre_chord else 1
         pre_chord = chord_int
@@ -99,12 +99,9 @@ def augment_feature(feature):
         tc_shift = compute_tonal_centroids((chromagram_shift[:, :12] + chromagram_shift[:, 12:]) / 2)  # [time, 6]
         chord_shift = np.array([shift_chord(x, shift) for x in chord])
 
-        new_feature.append({
-            "chroma": chromagram_shift,
-            "tc": tc_shift,
-            "chord": chord_shift,
-            "chord_change": chord_change
-        })
+        new_feature.append(
+            {"chroma": chromagram_shift, "tc": tc_shift, "chord": chord_shift, "chord_change": chord_change}
+        )
     return new_feature
 
 
@@ -129,7 +126,7 @@ def shift_chord(chord, shift):
 
 
 def compute_tonal_centroids(chromagram, filtering=True, sigma=8):
-    """chromagram with shape [time, 12] """
+    """chromagram with shape [time, 12]"""
 
     # define transformation matrix - phi
     r1, r2, r3 = 1, 1, 0.5
@@ -166,23 +163,27 @@ def segment_feature(feature, segment_width=21, segment_hop=5):
         chord_pad = np.pad(chord, (pad_size, pad_size), "constant", constant_values=24)
 
         num_frames = len(chroma_tc)
-        chroma_tc_segment = np.array([
-            chroma_tc_pad[i-pad_size:i+pad_size+1]  # noqa: E226
-            for i in range(pad_size, pad_size+num_frames, segment_hop)  # noqa: E226
-        ])
-        chroma_segment = np.reshape(chroma_tc_segment[:, :, :24], [-1, segment_width*24])  # noqa: E226
+        chroma_tc_segment = np.array(
+            [
+                chroma_tc_pad[i - pad_size : i + pad_size + 1]
+                for i in range(pad_size, pad_size + num_frames, segment_hop)
+            ]
+        )
+        chroma_segment = np.reshape(chroma_tc_segment[:, :, :24], [-1, segment_width * 24])
         tc_segment = np.reshape(chroma_tc_segment[:, :, 24:], [-1, segment_width * 6])
         chord_segment = np.array([chord_pad[i] for i in range(pad_size, pad_size + num_frames, segment_hop)])
         chord_change_segment = np.array(
             [1] + [0 if x == y else 1 for x, y in zip(chord_segment[1:], chord_segment[:-1])]
         )
 
-        new_feature.append({
-            "chroma": chroma_segment.astype(np.float32),
-            "tc": tc_segment.astype(np.float32),
-            "chord": chord_segment.astype(np.int32),
-            "chord_change": chord_change_segment.astype(np.int32)
-        })
+        new_feature.append(
+            {
+                "chroma": chroma_segment.astype(np.float32),
+                "tc": tc_segment.astype(np.float32),
+                "chord": chord_segment.astype(np.int32),
+                "chord_change": chord_change_segment.astype(np.int32),
+            }
+        )
     return new_feature
 
 
@@ -196,7 +197,7 @@ def reshape_feature(feature, num_steps=100):
         chord_change = feat["chord_change"]
 
         num_frames = len(chroma)
-        pad_size = 0 if num_frames/num_steps == 0 else num_steps - num_frames%num_steps  # noqa: E226,E228
+        pad_size = 0 if num_frames / num_steps == 0 else num_steps - num_frames % num_steps
         if pad_size != 0:
             chroma = np.pad(chroma, ((0, pad_size), (0, 0)), "constant", constant_values=0)
             tc = np.pad(tc, ((0, pad_size), (0, 0)), "constant", constant_values=0)
@@ -225,12 +226,14 @@ def reshape_feature(feature, num_steps=100):
         )
         seq_len = np.array([num_steps for _ in range(num_seqs - 1)] + [num_steps - pad_size], dtype=np.int32)
 
-        new_feature.append({
-            "chroma": chroma_reshape,
-            "tc": tc_reshape,
-            "chord": chord_reshape,
-            "chord_change": chord_change_reshape,
-            "sequence_len": seq_len,
-            "num_sequence": num_seqs
-        })
+        new_feature.append(
+            {
+                "chroma": chroma_reshape,
+                "tc": tc_reshape,
+                "chord": chord_reshape,
+                "chord_change": chord_change_reshape,
+                "sequence_len": seq_len,
+                "num_sequence": num_seqs,
+            }
+        )
     return new_feature

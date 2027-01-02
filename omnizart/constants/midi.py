@@ -1,6 +1,5 @@
-"""Stores MIDI-related constant variables.
+"""Stores MIDI-related constant variables."""
 
-"""
 import os
 
 from librosa import note_to_midi

@@ -1,7 +1,7 @@
 import os
 import glob
-import shutil
-import subprocess
+import tarfile
+import urllib.request
 from os.path import join as jpath
 from collections import OrderedDict
 from datetime import datetime
@@ -9,13 +9,10 @@ from datetime import datetime
 import h5py
 import numpy as np
 import tensorflow as tf
-from spleeter.separator import Separator
-from spleeter.utils.logging import logger as sp_logger
 
-from omnizart.io import load_audio, write_yaml
-from omnizart.utils import (
-    get_logger, resolve_dataset_type, parallel_generator, ensure_path_exists, LazyLoader, get_filename
-)
+from omnizart import MODULE_PATH
+from omnizart.io import write_yaml
+from omnizart.utils import get_logger, resolve_dataset_type, parallel_generator, ensure_path_exists, LazyLoader
 from omnizart.constants import datasets as d_struct
 from omnizart.base import BaseTranscription, BaseDatasetLoader
 from omnizart.feature.cfp import extract_vocal_cfp, _extract_vocal_cfp
@@ -31,8 +28,78 @@ logger = get_logger("Vocal Transcription")
 vcapp = LazyLoader("vcapp", globals(), "omnizart.vocal_contour")
 
 
+def _ensure_sherpa_spleeter_model():
+    checkpoint_dir = os.path.join(MODULE_PATH, "checkpoints", "vocal", "sherpa-onnx-spleeter-2stems-fp16")
+    vocals_onnx = os.path.join(checkpoint_dir, "vocals.fp16.onnx")
+    accompaniment_onnx = os.path.join(checkpoint_dir, "accompaniment.fp16.onnx")
+
+    if os.path.exists(vocals_onnx) and os.path.exists(accompaniment_onnx):
+        return vocals_onnx, accompaniment_onnx
+
+    logger.info("Spleeter ONNX models not found. Downloading...")
+    os.makedirs(checkpoint_dir, exist_ok=True)
+    tar_url = (
+        "https://github.com/k2-fsa/sherpa-onnx/releases/download/source-separation-models/"
+        "sherpa-onnx-spleeter-2stems-fp16.tar.bz2"
+    )
+    tar_path = os.path.join(checkpoint_dir, "model.tar.bz2")
+
+    # Download the archive
+    urllib.request.urlretrieve(tar_url, tar_path)
+
+    # Extract using tarfile
+    logger.info("Extracting Spleeter ONNX models...")
+    with tarfile.open(tar_path, "r:bz2") as tar_ref:
+        # Extracts into checkpoints/vocal/. The 'data' filter refuses members that would be
+        # written outside of it. It is missing only in outdated patch releases of Python < 3.12.
+        filter_args = {"filter": "data"} if hasattr(tarfile, "data_filter") else {}
+        tar_ref.extractall(path=os.path.dirname(checkpoint_dir), **filter_args)
+
+    if os.path.exists(tar_path):
+        os.remove(tar_path)
+
+    return vocals_onnx, accompaniment_onnx
+
+
+def _vocal_separation_sherpa(input_audio):
+    vocals_onnx, accompaniment_onnx = _ensure_sherpa_spleeter_model()
+
+    import sherpa_onnx
+    import soundfile as sf
+
+    # Configure and instantiate the separator
+    model_config = sherpa_onnx.OfflineSourceSeparationModelConfig(
+        spleeter=sherpa_onnx.OfflineSourceSeparationSpleeterModelConfig(
+            vocals=vocals_onnx, accompaniment=accompaniment_onnx
+        )
+    )
+    config = sherpa_onnx.OfflineSourceSeparationConfig(model=model_config)
+    separator = sherpa_onnx.OfflineSourceSeparation(config)
+
+    # Read audio using soundfile (compatible with float32)
+    samples, sample_rate = sf.read(input_audio, dtype="float32")
+
+    # Ensure stereo audio representation (Spleeter model expects stereo shape (num_channels, num_samples))
+    if len(samples.shape) == 1:
+        samples = np.stack([samples, samples], axis=0)
+    else:
+        samples = samples.T
+        if samples.shape[0] > 2:
+            samples = samples[:2, :]
+    samples = np.ascontiguousarray(samples)
+
+    # Separate
+    separated = separator.process(sample_rate, samples)
+
+    # Spleeter 2stems returns [vocals, accompaniment] in stems field
+    vocals = separated.stems[0].data[0].T
+
+    return vocals, sample_rate
+
+
 class SpleeterError(Exception):
     """Wrapper exception class around Spleeter errors"""
+
     pass
 
 
@@ -41,11 +108,17 @@ class VocalTranscription(BaseTranscription):
 
     This application implements the training procedure in a semi-supervised way.
     """
+
     def __init__(self, conf_path=None):
         super().__init__(VocalSettings, conf_path=conf_path)
 
         # Disable logging information of Spleeter
-        sp_logger.setLevel(40)  # logging.ERROR
+        try:
+            from spleeter.utils.logging import logger as sp_logger
+
+            sp_logger.setLevel(40)  # logging.ERROR
+        except ImportError:
+            pass
 
     def transcribe(self, input_audio, model_path=None, output="./"):
         """Transcribe vocal notes in the audio.
@@ -81,20 +154,8 @@ class VocalTranscription(BaseTranscription):
         omnizart.cli.vocal.transcribe: CLI entry point of this function.
         omnizart.vocal_contour.transcribe: Pitch estimation function.
         """
-        logger.info("Separating vocal track from the audio...")
-        command = ["spleeter", "separate", input_audio, "-o", "./"]
-        process = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-        _, error = process.communicate()
-        if process.returncode != 0:
-            raise SpleeterError(error.decode("utf-8"))
-
-        # Resolve the path of separated output files
-        folder_path = jpath("./", get_filename(input_audio))
-        vocal_wav_path = jpath(folder_path, "vocals.wav")
-        wav, fs = load_audio(vocal_wav_path)
-
-        # Clean out the output files
-        shutil.rmtree(folder_path)
+        logger.info("Load and separate vocal track from the audio...")
+        wav, fs = _vocal_separation_sherpa(input_audio)
 
         logger.info("Loading model...")
         model, model_settings = self._load_model(model_path)
@@ -109,7 +170,7 @@ class VocalTranscription(BaseTranscription):
             fc=model_settings.feature.frequency_center,
             tc=model_settings.feature.time_center,
             g=model_settings.feature.gamma,
-            bin_per_octave=model_settings.feature.bins_per_octave
+            bin_per_octave=model_settings.feature.bins_per_octave,
         )
 
         logger.info("Predicting...")
@@ -121,7 +182,7 @@ class VocalTranscription(BaseTranscription):
             ctx_len=model_settings.inference.context_length,
             threshold=model_settings.inference.threshold,
             min_dura=model_settings.inference.min_duration,
-            t_unit=model_settings.feature.hop_size
+            t_unit=model_settings.feature.hop_size,
         )
 
         logger.info("Extracting pitch contour")
@@ -159,13 +220,11 @@ class VocalTranscription(BaseTranscription):
         settings = self._validate_and_get_settings(vocal_settings)
 
         dataset_type = resolve_dataset_type(
-            dataset_path,
-            keywords={"cmedia": "cmedia", "mir-1k": "mir1k", "mir1k": "mir1k", "tonas": "tonas"}
+            dataset_path, keywords={"cmedia": "cmedia", "mir-1k": "mir1k", "mir1k": "mir1k", "tonas": "tonas"}
         )
         if dataset_type is None:
             logger.warning(
-                "The given path %s does not match any built-in processable dataset. Do nothing...",
-                dataset_path
+                "The given path %s does not match any built-in processable dataset. Do nothing...", dataset_path
             )
             return
         logger.info("Inferred dataset type: %s", dataset_type)
@@ -174,12 +233,12 @@ class VocalTranscription(BaseTranscription):
         struct = {
             "cmedia": d_struct.CMediaStructure,
             "mir1k": d_struct.MIR1KStructure,
-            "tonas": d_struct.TonasStructure
+            "tonas": d_struct.TonasStructure,
         }[dataset_type]
         label_extractor = {
             "cmedia": lextor.CMediaLabelExtraction,
             "mir1k": lextor.MIR1KlabelExtraction,
-            "tonas": lextor.TonasLabelExtraction
+            "tonas": lextor.TonasLabelExtraction,
         }[dataset_type]
 
         # Fetching wav files
@@ -197,7 +256,7 @@ class VocalTranscription(BaseTranscription):
         logger.info(
             "Start extract training feature of the dataset %s. "
             "This may take time to finish and affect the computer's performance.",
-            dataset_type.title()
+            dataset_type.title(),
         )
         # Do source separation to separate the vocal track first.
         wav_paths = _vocal_separation([data[0] for data in train_data], jpath(dataset_path, "train_wavs_spleeter"))
@@ -210,7 +269,7 @@ class VocalTranscription(BaseTranscription):
         logger.info(
             "Start extract testing feature of the dataset %s. "
             "This may take time to finish and affect the computer's performance.",
-            dataset_type.title()
+            dataset_type.title(),
         )
         # Do source separation to separate the vocal track first.
         wav_paths = _vocal_separation([data[0] for data in test_data], jpath(dataset_path, "test_wavs_spleeter"))
@@ -259,28 +318,25 @@ class VocalTranscription(BaseTranscription):
         train_feat_files, val_feat_files = get_train_val_feat_file_list(feature_folder, split=split)
 
         output_types = (tf.float32, tf.float32)
-        output_shapes = ((settings.training.context_length*2 + 1, 174, 9), (19, 6))  # noqa: E226
+        output_shapes = ((settings.training.context_length * 2 + 1, 174, 9), (19, 6))
         train_dataset = VocalDatasetLoader(
-                ctx_len=settings.training.context_length,
-                feature_files=train_feat_files,
-                num_samples=settings.training.epoch * settings.training.batch_size * settings.training.steps
-            ) \
-            .get_dataset(settings.training.batch_size, output_types=output_types, output_shapes=output_shapes)
+            ctx_len=settings.training.context_length,
+            feature_files=train_feat_files,
+            num_samples=settings.training.epoch * settings.training.batch_size * settings.training.steps,
+        ).get_dataset(settings.training.batch_size, output_types=output_types, output_shapes=output_shapes)
         val_dataset = VocalDatasetLoader(
-                ctx_len=settings.training.context_length,
-                feature_files=val_feat_files,
-                num_samples=settings.training.epoch * settings.training.val_batch_size * settings.training.val_steps
-            ) \
-            .get_dataset(settings.training.val_batch_size, output_types=output_types, output_shapes=output_shapes)
+            ctx_len=settings.training.context_length,
+            feature_files=val_feat_files,
+            num_samples=settings.training.epoch * settings.training.val_batch_size * settings.training.val_steps,
+        ).get_dataset(settings.training.val_batch_size, output_types=output_types, output_shapes=output_shapes)
         if semi_feature_folder is not None:
             # Semi-supervise learning dataset.
             feat_files = glob.glob(f"{semi_feature_folder}/*.hdf")
             semi_dataset = VocalDatasetLoader(
-                    ctx_len=settings.training.context_length,
-                    feature_files=feat_files,
-                    num_samples=settings.training.epoch * settings.training.batch_size * settings.training.steps
-                ) \
-                .get_dataset(settings.training.batch_size, output_types=output_types, output_shapes=output_shapes)
+                ctx_len=settings.training.context_length,
+                feature_files=feat_files,
+                num_samples=settings.training.epoch * settings.training.batch_size * settings.training.steps,
+            ).get_dataset(settings.training.batch_size, output_types=output_types, output_shapes=output_shapes)
             train_dataset = tf.data.Dataset.zip((train_dataset, semi_dataset))
 
         if input_model_path is None:
@@ -291,13 +347,13 @@ class VocalTranscription(BaseTranscription):
         # tensorflow_addons.optimizers.AdamW. However we found that by using AdamW, the model would fail
         # to converge, and instead the training loss will get higher and higher.
         optimizer = tf.keras.optimizers.Adam(learning_rate=settings.training.init_learning_rate)
-        model.compile(optimizer=optimizer, loss='bce', metrics=['accuracy', 'binary_accuracy'])
+        model.compile(optimizer=optimizer, loss="bce", metrics=["accuracy", "binary_accuracy"])
 
         logger.info("Resolving model output path")
         if model_name is None:
             model_name = str(datetime.now()).replace(" ", "_")
         if not model_name.startswith(settings.model.save_prefix):
-            model_name = settings.model.save_prefix + "_" + model_name
+            model_name = f"{settings.model.save_prefix}_{model_name}"
         model_save_path = jpath(settings.model.save_path, model_name)
         ensure_path_exists(model_save_path)
         write_yaml(settings.to_json(), jpath(model_save_path, "configurations.yaml"))
@@ -306,7 +362,7 @@ class VocalTranscription(BaseTranscription):
         logger.info("Constructing callbacks")
         callbacks = [
             tf.keras.callbacks.EarlyStopping(patience=settings.training.early_stop, monitor="val_loss"),
-            tf.keras.callbacks.ModelCheckpoint(model_save_path, monitor="val_loss")
+            tf.keras.callbacks.ModelCheckpoint(model_save_path, monitor="val_loss"),
         ]
         logger.info("Callback list: %s", callbacks)
 
@@ -319,7 +375,7 @@ class VocalTranscription(BaseTranscription):
             validation_steps=settings.training.val_steps,
             callbacks=callbacks,
             use_multiprocessing=True,
-            workers=8
+            workers=8,
         )
         return model_save_path, history
 
@@ -338,7 +394,7 @@ class VocalTranscription(BaseTranscription):
             semi_loss_weight=settings.model.semi_loss_weight,
             semi_xi=settings.model.semi_xi,
             semi_epsilon=settings.model.semi_epsilon,
-            semi_iters=settings.model.semi_iterations
+            semi_iters=settings.model.semi_iterations,
         )
 
 
@@ -366,19 +422,12 @@ def _vocal_separation(wav_list, out_folder):
 
     out_list = [jpath(out_folder, wav) for wav in wavs]
     if len(wav_list) > 0:
-        separator = Separator('spleeter:2stems')
-        separator._params["stft_backend"] = "librosa"  # pylint: disable=protected-access
+        logger.info("Starting batch vocal separation using Sherpa-ONNX...")
         for idx, wav_path in enumerate(wav_list, 1):
             logger.info("Separation Progress: %d/%d - %s", idx, len(wav_list), wav_path)
-            separator.separate_to_file(wav_path, out_folder)
-
-            # The separated tracks are stored in sub-folders.
-            # Move the vocal track to the desired folder and rename them.
             fname, _ = os.path.splitext(os.path.basename(wav_path))
-            sep_folder = jpath(out_folder, fname)
-            vocal_track = jpath(sep_folder, "vocals.wav")
-            shutil.move(vocal_track, jpath(out_folder, fname + ".wav"))
-            shutil.rmtree(sep_folder)
+            out_path = jpath(out_folder, f"{fname}.wav")
+            _vocal_separation_sherpa(wav_path, out_path)
     return out_list
 
 
@@ -391,16 +440,14 @@ def _all_in_one_extract(data_pair, label_extractor, t_unit, **feat_kargs):
     return feature, label
 
 
-def _parallel_feature_extraction(
-    data_pair, label_extractor, out_path, feat_settings, num_threads=4
-):
+def _parallel_feature_extraction(data_pair, label_extractor, out_path, feat_settings, num_threads=4):
     feat_extract_params = {
         "hop": feat_settings.hop_size,
         "fr": feat_settings.frequency_resolution,
         "fc": feat_settings.frequency_center,
         "tc": feat_settings.time_center,
         "g": feat_settings.gamma,
-        "bin_per_octave": feat_settings.bins_per_octave
+        "bin_per_octave": feat_settings.bins_per_octave,
     }
 
     iters = enumerate(
@@ -411,13 +458,13 @@ def _parallel_feature_extraction(
             chunk_size=num_threads,
             label_extractor=label_extractor,
             t_unit=feat_settings.hop_size,
-            **feat_extract_params
+            **feat_extract_params,
         )
     )
     for idx, ((feature, label), audio_idx) in iters:
         audio = data_pair[audio_idx][0]
         logger.info("Progress: %s/%s - %s", idx + 1, len(data_pair), audio)
-        # print(f"Progress: {idx+1}/{len(data_pair)} - {audio}" + " "*6, end="\r")  # noqa: E226
+        # print(f"Progress: {idx+1}/{len(data_pair)} - {audio}" + " "*6, end="\r")
 
         # Trim to the same length
         max_len = min(len(feature), len(label))
@@ -426,7 +473,7 @@ def _parallel_feature_extraction(
 
         basename = os.path.basename(audio)
         filename, _ = os.path.splitext(basename)
-        out_hdf = jpath(out_path, filename + ".hdf")
+        out_hdf = jpath(out_path, f"{filename}.hdf")
         with h5py.File(out_hdf, "w") as out_f:
             out_f.create_dataset("feature", data=feature, compression="gzip", compression_opts=3)
             out_f.create_dataset("label", data=label, compression="gzip", compression_opts=3)
@@ -438,12 +485,10 @@ class VocalDatasetLoader(BaseDatasetLoader):
     Defines an additional parameter 'ctx_len' to determine the context length
     of the input feature with repect to the current timestamp.
     """
+
     def __init__(self, ctx_len=9, feature_folder=None, feature_files=None, num_samples=100, slice_hop=1):
         super().__init__(
-            feature_folder=feature_folder,
-            feature_files=feature_files,
-            num_samples=num_samples,
-            slice_hop=slice_hop
+            feature_folder=feature_folder, feature_files=feature_files, num_samples=num_samples, slice_hop=slice_hop
         )
         self.ctx_len = ctx_len
 

@@ -1,4 +1,5 @@
 """Various utility functions for this project."""
+
 # pylint: disable=W0212,R0915,W0621
 import os
 import re
@@ -140,6 +141,7 @@ def json_serializable(key_path="./", value_path="./"):
     tests.test_utils.test_normal_serializable: Unit test of this decorator.
 
     """
+
     def from_json(self, json_obj):
         if self.schema is not None:
             jsonschema.validate(instance=json_obj, schema=self.schema)
@@ -236,12 +238,14 @@ def parallel_generator(func, input_list, max_workers=2, use_thread=False, chunk_
         logger.warning(
             "Chunk size should larger than the maximum number of workers, or the parallel computation "
             "can do nothing helpful. Received max workers: %d, chunk size: %d",
-            max_workers, chunk_size
+            max_workers,
+            chunk_size,
         )
         max_workers = chunk_size
 
-    executor = ThreadPoolExecutor(max_workers=max_workers) \
-        if use_thread else ProcessPoolExecutor(max_workers=max_workers)
+    executor = (
+        ThreadPoolExecutor(max_workers=max_workers) if use_thread else ProcessPoolExecutor(max_workers=max_workers)
+    )
 
     chunks = 1
     slice_len = len(input_list)
@@ -301,6 +305,7 @@ class LazyLoader(types.ModuleType):
     ----------
     .. [1] https://github.com/tensorflow/tensorflow/blob/master/tensorflow/python/util/lazy_loader.py
     """
+
     def __init__(self, local_name, parent_module_globals, name, warning=None):
         self._local_name = local_name
         self._parent_module_globals = parent_module_globals
@@ -380,12 +385,14 @@ def aggregate_f0_info(pred, t_unit):
             cur_idx += 1
             continue
 
-        results.append({
-            "start_time": round(start_idx * t_unit, 6),
-            "end_time": round(cur_idx * t_unit, 6),
-            "frequency": last_hz,
-            "pitch": pretty_midi.hz_to_note_number(last_hz)
-        })
+        results.append(
+            {
+                "start_time": round(start_idx * t_unit, 6),
+                "end_time": round(cur_idx * t_unit, 6),
+                "frequency": last_hz,
+                "pitch": pretty_midi.hz_to_note_number(last_hz),
+            }
+        )
 
         start_idx = cur_idx
         cur_idx += 1

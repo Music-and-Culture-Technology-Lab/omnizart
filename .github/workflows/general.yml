@@ -8,55 +8,46 @@ name: general-check
 on:
   push:
   pull_request:
-    branches: [ master ]
+    branches: [ main ]
     
 
 jobs:
   build:
     timeout-minutes: 20
-    runs-on: ubuntu-latest
+    # Newer images (ubuntu-26.04) no longer provide Python 3.8.
+    runs-on: ubuntu-24.04
     strategy:
+      fail-fast: false
       matrix:
-        python-version: [3.6, 3.7]
+        python-version: ["3.8", "3.10", "3.12", "3.14"]
 
     steps:
-      - uses: actions/checkout@v2
-      - name: Cache site packages
-        uses: actions/cache@v2
-        env:
-          cache-name: python-packages
-        with:
-          path: |
-            ~/.cache/pip
-            ~/.cache/pypoetry
-          key: ${{ runner.os }}-build-${{ env.cache-name }}-${{ hashFiles('./poetry.lock') }}
-          restore-keys: |
-            ${{ runner.os }}-build-${{ env.cache-name }}-
-            ${{ runner.os }}-build-
-            ${{ runner.os }}-
+      - uses: actions/checkout@v3
 
       - name: Set up Python ${{ matrix.python-version }}
-        uses: actions/setup-python@v2
+        uses: actions/setup-python@v4
         with:
           python-version: ${{ matrix.python-version }}
+          cache: 'pip'
+
       - name: Download large files
         run: |
-          ./scripts/gdrive.sh https://drive.google.com/file/d/10i8z1zH60a2coKEst47lELdkvZUmgd1b/view?usp=sharing
+          curl -L https://github.com/Music-and-Culture-Technology-Lab/omnizart/releases/download/checkpoints-20211001/resource.zip -o resource.zip
           unzip resource.zip
           mv resource/* tests/resource
+
       - name: Install dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install libsndfile1 ffmpeg
-          if [ ${{ matrix.python-version }} = "3.6" ]; then
-            export DEFAULT_INSTALL_APPROACH=pip
-          fi
+          sudo apt-get install -y libsndfile1 ffmpeg portaudio19-dev
           ./scripts/install.sh
           omnizart download-checkpoints --output-path ./
-          pip install flake8 pylint pytest pytest-cov pytest-mock
+          pip install ruff pylint pytest pytest-cov pytest-mock
+
       - name: Check with linters
         run: |
           make lint
+
       - name: Test with pytest
         run: |
           make test

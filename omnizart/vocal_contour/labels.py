@@ -13,6 +13,7 @@ class BaseLabelExtraction(metaclass=abc.ABCMeta):
     All sub-classes should override the function ``load_label``
     and returns a list of :class:`Label` objects.
     """
+
     @classmethod
     @abc.abstractmethod
     def load_label(cls, label_path):  # -> list[Label]
@@ -47,6 +48,7 @@ class BaseLabelExtraction(metaclass=abc.ABCMeta):
 
 class MIR1KlabelExtraction(BaseLabelExtraction):
     """MIR-1K dataset label extraction class."""
+
     @classmethod
     def load_label(cls, label_path):
         return dset.MIR1KStructure.load_label(label_path)
@@ -54,6 +56,7 @@ class MIR1KlabelExtraction(BaseLabelExtraction):
 
 class MedleyDBLabelExtraction(BaseLabelExtraction):
     """MedleyDB dataset label extraction class."""
+
     @classmethod
     def load_label(cls, label_path):
         return dset.MedleyDBStructure.load_label(label_path)

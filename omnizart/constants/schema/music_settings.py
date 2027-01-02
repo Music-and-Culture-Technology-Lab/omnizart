@@ -1,5 +1,3 @@
-
-
 def simple_unit(value_type, choices=None):
     return {
         "type": "object",
@@ -7,10 +5,10 @@ def simple_unit(value_type, choices=None):
             "Description": {"type": "string"},
             "Value": {"type": value_type} if choices is None else {"type": value_type, "enum": choices},
             "Type": {"type": "string", "enum": ["Integer", "Float", "String", "Bool"]},
-            "Choices": {"type": "array"}
+            "Choices": {"type": "array"},
         },
         "required": ["Value"],
-        "additionalProperties": False
+        "additionalProperties": False,
     }
 
 
@@ -21,14 +19,14 @@ def list_unit(sub_value_type, choices=None):
             "Description": {"type": "string"},
             "Value": {
                 "type": "array",
-                "items": {"type": sub_value_type} if choices is None else {"type": sub_value_type, "enum": choices}
+                "items": {"type": sub_value_type} if choices is None else {"type": sub_value_type, "enum": choices},
             },
             "Type": {"const": "List"},
             "SubType": {"type": "string", "enum": ["String", "Float", "Integer"]},
-            "Choices": {"type": "array"}
+            "Choices": {"type": "array"},
         },
         "required": ["Value"],
-        "additionalProperties": False
+        "additionalProperties": False,
     }
 
 
@@ -60,13 +58,13 @@ FEATURE_SCHEMA = {
                 "Gamma",
                 "BinsPerOctave",
                 "HarmonicNumber",
-                "Harmonic"
+                "Harmonic",
             ],
-            "additionalProperties": False
-        }
+            "additionalProperties": False,
+        },
     },
     "required": ["Settings"],
-    "additionalProperties": False
+    "additionalProperties": False,
 }
 
 DATASET_SCHEMA = {
@@ -78,14 +76,14 @@ DATASET_SCHEMA = {
             "properties": {
                 "SavePath": simple_unit("string"),
                 "FeatureType": simple_unit("string", choices=["CFP", "HCFP"]),
-                "FeatureSavePath": simple_unit("string")
+                "FeatureSavePath": simple_unit("string"),
             },
             "required": ["SavePath", "FeatureType", "FeatureSavePath"],
-            "additionalProperties": False
+            "additionalProperties": False,
         },
     },
     "required": ["Settings"],
-    "additionalProperties": False
+    "additionalProperties": False,
 }
 
 
@@ -95,15 +93,10 @@ MODEL_CHECKPOINT_PATH_SCHEMA = {
         "Description": {"type": "string"},
         "Type": {"const": "Map"},
         "SubType": {"type": "array", "items": {"type": "string"}},
-        "Value": {
-            "type": "object",
-            "properties": {
-                "Piano": {"type": "string", "format": "uri"}
-            }
-        }
+        "Value": {"type": "object", "properties": {"Piano": {"type": "string", "format": "uri"}}},
     },
     "required": ["Value"],
-    "additionalProperties": False
+    "additionalProperties": False,
 }
 
 MODEL_SCHEMA = {
@@ -115,14 +108,14 @@ MODEL_SCHEMA = {
             "properties": {
                 "SavePrefix": simple_unit("string"),
                 "SavePath": simple_unit("string"),
-                "ModelType": simple_unit("string", choices=["aspp", "attn"])
+                "ModelType": simple_unit("string", choices=["aspp", "attn"]),
             },
             "required": ["SavePrefix", "SavePath"],
-            "additionalProperties": False
-        }
+            "additionalProperties": False,
+        },
     },
     "required": ["Settings"],
-    "additionalProperties": False
+    "additionalProperties": False,
 }
 
 INFERENCE_SCHEMA = {
@@ -136,14 +129,14 @@ INFERENCE_SCHEMA = {
                 "InstTh": simple_unit("number"),
                 "OnsetTh": simple_unit("number"),
                 "DuraTh": simple_unit("number"),
-                "FrameTh": simple_unit("number")
+                "FrameTh": simple_unit("number"),
             },
             "required": ["InstTh", "OnsetTh", "DuraTh", "FrameTh"],
-            "additionalProperties": False
-        }
+            "additionalProperties": False,
+        },
     },
     "required": ["Settings"],
-    "additionalProperties": False
+    "additionalProperties": False,
 }
 
 TRAINING_SCHEMA = {
@@ -165,15 +158,16 @@ TRAINING_SCHEMA = {
                     choices=[
                         "note-stream",
                         "frame-stream",
-                        "note", "frame",
+                        "note",
+                        "frame",
                         "true-frame",
                         "true-frame-stream",
-                        "pop-note-stream"
-                    ]
+                        "pop-note-stream",
+                    ],
                 ),
                 "Channels": list_unit("string", choices=["Spec", "GCoS", "Ceps"]),
                 "Timesteps": simple_unit("integer"),
-                "FeatureNum": simple_unit("integer")
+                "FeatureNum": simple_unit("integer"),
             },
             "required": [
                 "Epoch",
@@ -186,13 +180,13 @@ TRAINING_SCHEMA = {
                 "LabelType",
                 "Channels",
                 "Timesteps",
-                "FeatureNum"
+                "FeatureNum",
             ],
-            "additionalProperties": False
-        }
+            "additionalProperties": False,
+        },
     },
     "required": ["Settings"],
-    "additionalProperties": False
+    "additionalProperties": False,
 }
 
 MUSIC_GENERAL_SETTINGS_SCHEMA = {
@@ -204,18 +198,16 @@ MUSIC_GENERAL_SETTINGS_SCHEMA = {
         "Dataset": DATASET_SCHEMA,
         "Model": MODEL_SCHEMA,
         "Inference": INFERENCE_SCHEMA,
-        "Training": TRAINING_SCHEMA
+        "Training": TRAINING_SCHEMA,
     },
     "required": ["TranscriptionMode", "Feature", "Dataset", "Model", "Inference", "Training"],
-    "additionalProperties": False
+    "additionalProperties": False,
 }
 
 
 MUSIC_SETTINGS_SCHEMA = {
     "$schema": "http://json-schema.org/draft/draft/2019-09/schema#",
     "type": "object",
-    "properties": {
-        "General": MUSIC_GENERAL_SETTINGS_SCHEMA
-    },
-    "required": ["General"]
+    "properties": {"General": MUSIC_GENERAL_SETTINGS_SCHEMA},
+    "required": ["General"],
 }

@@ -24,6 +24,7 @@ logger = get_logger("Beat Transcription")
 
 class BeatTranscription(BaseTranscription):
     """Application class for beat tracking in MIDI domain."""
+
     def __init__(self, conf_path=None):
         super().__init__(BeatSettings, conf_path=conf_path)
 
@@ -74,7 +75,7 @@ class BeatTranscription(BaseTranscription):
             beat_th=model_settings.inference.beat_threshold,
             down_beat_th=model_settings.inference.down_beat_threshold,
             min_dist=model_settings.inference.min_distance,
-            t_unit=model_settings.feature.time_unit
+            t_unit=model_settings.feature.time_unit,
         )
 
         output = self._output_midi(output=output, input_audio=input_audio, midi=midi)
@@ -166,24 +167,21 @@ class BeatTranscription(BaseTranscription):
         output_types = (tf.float32, tf.float32)
         output_shapes = ((settings.model.timesteps, 178), (settings.model.timesteps, 2))
         train_dataset = BeatDatasetLoader(
-                feature_files=train_feat_files,
-                num_samples=settings.training.epoch * settings.training.batch_size * settings.training.steps,
-                slice_hop=settings.model.timesteps // 2
-            ) \
-            .get_dataset(settings.training.batch_size, output_types=output_types, output_shapes=output_shapes)
+            feature_files=train_feat_files,
+            num_samples=settings.training.epoch * settings.training.batch_size * settings.training.steps,
+            slice_hop=settings.model.timesteps // 2,
+        ).get_dataset(settings.training.batch_size, output_types=output_types, output_shapes=output_shapes)
         val_dataset = BeatDatasetLoader(
-                feature_files=val_feat_files,
-                num_samples=settings.training.epoch * settings.training.val_batch_size * settings.training.val_steps,
-                slice_hop=settings.model.timesteps // 2
-            ) \
-            .get_dataset(settings.training.val_batch_size, output_types=output_types, output_shapes=output_shapes)
+            feature_files=val_feat_files,
+            num_samples=settings.training.epoch * settings.training.val_batch_size * settings.training.val_steps,
+            slice_hop=settings.model.timesteps // 2,
+        ).get_dataset(settings.training.val_batch_size, output_types=output_types, output_shapes=output_shapes)
 
         if input_model_path is None:
             logger.info("Constructing new %s model for training.", settings.model.model_type)
-            model_func = {
-                "blstm": self._construct_blstm_model,
-                "blstm_attn": self._construct_blstm_attn_model
-            }[settings.model.model_type]
+            model_func = {"blstm": self._construct_blstm_model, "blstm_attn": self._construct_blstm_attn_model}[
+                settings.model.model_type
+            ]
             model = model_func(settings)
 
         logger.info("Compiling model")
@@ -195,7 +193,7 @@ class BeatTranscription(BaseTranscription):
         if model_name is None:
             model_name = str(datetime.now()).replace(" ", "_")
         if not model_name.startswith(settings.model.save_prefix):
-            model_name = settings.model.save_prefix + "_" + model_name
+            model_name = f"{settings.model.save_prefix}_{model_name}"
         model_save_path = jpath(settings.model.save_path, model_name)
         ensure_path_exists(model_save_path)
         write_yaml(settings.to_json(), jpath(model_save_path, "configurations.yaml"))
@@ -204,7 +202,7 @@ class BeatTranscription(BaseTranscription):
         logger.info("Constructing callbacks")
         callbacks = [
             tf.keras.callbacks.EarlyStopping(patience=settings.training.early_stop, monitor="val_loss"),
-            tf.keras.callbacks.ModelCheckpoint(model_save_path, monitor="val_loss")
+            tf.keras.callbacks.ModelCheckpoint(model_save_path, monitor="val_loss"),
         ]
         logger.info("Callback list: %s", callbacks)
 
@@ -217,7 +215,7 @@ class BeatTranscription(BaseTranscription):
             validation_steps=settings.training.val_steps,
             callbacks=callbacks,
             use_multiprocessing=True,
-            workers=8
+            workers=8,
         )
         return model_save_path, history
 
@@ -226,7 +224,7 @@ class BeatTranscription(BaseTranscription):
             timesteps=settings.model.timesteps,
             input_dim=178,
             hidden_dim=settings.model.lstm_hidden_dim,
-            num_lstm_layers=settings.model.num_lstm_layers
+            num_lstm_layers=settings.model.num_lstm_layers,
         )
 
     def _construct_blstm_attn_model(self, settings):  # pylint:disable=no-self-use
@@ -235,7 +233,7 @@ class BeatTranscription(BaseTranscription):
             input_dim=178,
             lstm_hidden_dim=settings.model.lstm_hidden_dim,
             num_lstm_layers=settings.model.num_lstm_layers,
-            attn_hidden_dim=settings.model.attn_hidden_dim
+            attn_hidden_dim=settings.model.attn_hidden_dim,
         )
 
 
@@ -252,18 +250,18 @@ def _parallel_feature_extraction(feat_list, out_path, feat_settings, num_threads
             feat_list,
             max_workers=num_threads,
             chunk_size=num_threads,
-            t_unit=feat_settings.time_unit
+            t_unit=feat_settings.time_unit,
         )
     )
 
     for idx, ((feature, beat_arr, down_beat_arr), feat_idx) in iters:
         feat = feat_list[feat_idx]
 
-        print(f"Progress: {idx+1}/{len(feat_list)} - {feat}" + " "*6, end="\r")  # noqa: E226
+        print(f"Progress: {idx + 1}/{len(feat_list)} - {feat}{' ' * 6}", end="\r")
         # logger.info("Progress: %s/%s - %s", idx+1, len(feat_list), feat)
 
         filename, _ = os.path.splitext(os.path.basename(feat))
-        out_hdf = jpath(out_path, filename + ".hdf")
+        out_hdf = jpath(out_path, f"{filename}.hdf")
         with h5py.File(out_hdf, "w") as out_f:
             out_f.create_dataset("feature", data=feature)
             out_f.create_dataset("beat", data=beat_arr)
@@ -296,6 +294,7 @@ class BeatDatasetLoader(BaseDatasetLoader):
     label:
         Corresponding labels.
     """
+
     def _get_feature(self, hdf_name, slice_start):
         feat = self.hdf_refs[hdf_name]["feature"]
         start_idx = max(0, slice_start - self.slice_hop)

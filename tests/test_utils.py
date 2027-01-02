@@ -1,12 +1,14 @@
 import os
 import shutil
 
+import yaml
 import pytest
 import numpy as np
 from jsonschema import ValidationError
 
 from omnizart import utils
 from omnizart import io
+from omnizart.setting_loaders import MusicSettings
 
 
 def test_logger(caplog):
@@ -50,6 +52,45 @@ def test_yaml_io(tmp_path):
     io.write_yaml(data, f_name)
     loaded = io.load_yaml(f_name)
     assert data == loaded
+
+
+@pytest.mark.parametrize("template", [
+    "Value: !!python/object/apply:os.mkdir ['{path}']",
+    "Value: !!python/tuple [!!python/object/apply:os.mkdir ['{path}']]",
+])
+def test_load_yaml_rejects_code_execution(tmp_path, template):
+    marker = tmp_path / "executed"
+    f_name = tmp_path / "configurations.yaml"
+    f_name.write_text(template.format(path=marker.as_posix()))
+    with pytest.raises(yaml.constructor.ConstructorError):
+        io.load_yaml(f_name)
+    assert not marker.exists()
+
+
+def test_yaml_tuple_as_list(tmp_path):
+    # Tuples come from CLI options with multiple values, e.g. '--feature-type'.
+    data = {"Channels": ("Spec", "Ceps")}
+    expected = {"Channels": ["Spec", "Ceps"]}
+
+    f_name = tmp_path / "new.yaml"
+    io.write_yaml(data, f_name)
+    assert "!!python" not in f_name.read_text()
+    assert io.load_yaml(f_name) == expected
+
+    # Files written by omnizart <= 0.6.3
+    old_f_name = tmp_path / "old.yaml"
+    old_f_name.write_text(yaml.dump(data))
+    assert "!!python/tuple" in old_f_name.read_text()
+    assert io.load_yaml(old_f_name) == expected
+
+
+def test_music_settings_from_cli_trained_model(tmp_path):
+    settings = MusicSettings()
+    settings.training.channels = ("Spec", "Ceps")
+    f_name = tmp_path / "configurations.yaml"
+    # Written the same way as omnizart <= 0.6.3 did.
+    f_name.write_text(yaml.dump(settings.to_json()))
+    assert MusicSettings(conf_path=f_name).training.channels == ["Spec", "Ceps"]
 
 
 @pytest.mark.parametrize("name,expected", [

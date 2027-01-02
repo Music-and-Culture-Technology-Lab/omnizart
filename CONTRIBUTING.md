@@ -11,22 +11,23 @@ git clone https://github.com/Music-and-Culture-Technology-Lab/omnizart.git
 cd omnizart
 make install
 
-# For developers, you have to install Dev dependencies as well, since they will not be installed by default.
+# For developers, activate the environment and install the Dev dependencies as well, since they will not be
+# installed by default.
+source .venv/bin/activate
 make install-dev
 ```
 
 ## Package management
-Uses [poetry](https://python-poetry.org/) for package management, instead of writing `requirements.txt` and `setup.py` manually.
-We still provide the above two files for convenience. You can also generate them by executing ``make export``.
+The project is built with [setuptools](https://setuptools.pypa.io/). There is no lock file.
+* `pyproject.toml` holds the metadata, the optional `dev` and `docs` dependencies, and the tool settings.
+* `setup.py` holds the runtime dependencies, and installs the packages that pip can't build on its own (madmom and vamp).
+  Add new runtime dependencies to `install_requires` there.
 
-### ATTENTION! MUST SEE!
-There is a major difference between install with `poetry install` and `python setup.py install`. When using poetry for installation, which
-is the default approach when running `make insatll`, the site-pacakges and resource files are placed in the **current** folder.
-This is different from executing `python setup.py install`, which resource files are installed in where a normal package you download through `pip install` will be placed (e.g. ~/.local/lib/python3.6/site-packages) .
-
-And why things aren't placed in the normal path, but the command still can be executed? The answer is that poetry add an additional package path to your *PATH*  environment variable, and guess what is that path? Bingo! Your current path where you can execute `poetry install`! The difference has a major impact on running `omnizart download-checkpoints`. The default save path of checkpoints is to where omnizart being installed. That would be fine for end users, but not good news for developers though. That means after you git clone this project, and installed with `setup.py` approach, the **checkpoints are stored under ~/.local/.../site-packages/**, not your current development path. Therefore, it is strongly suggested that developers should use the default installation approach for a more comfortable developing experience^^.
-
-Feedback: what a big trap there is...
+### Where the checkpoints are stored
+`omnizart download-checkpoints` saves the checkpoints to where omnizart is installed by default.
+* `make install` does a normal install into `.venv`, so they are stored under `.venv/lib/.../site-packages/omnizart`.
+* `make install-dev` does an editable install (`pip install -e ".[dev,docs]"`) into the **current** environment, so they
+  are stored in your clone, and your code changes take effect without installing again. This is the one to use for development.
 
 
 ## Documentation
@@ -42,9 +43,9 @@ All documents and docstrings use **reStructured Text** format. More informations
 [Sphinx's Document](https://www.sphinx-doc.org/en/master/usage/restructuredtext/basics.html).
 
 ## Linters
-Uses flake8 and pylint for coding style check.
+Uses [ruff](https://docs.astral.sh/ruff/) and pylint for coding style check. Ruff is configured in `pyproject.toml`, and pylint in `.config/pylintrc`.
 
-To check with linters, execute `make check`.
+To check with linters, execute `make lint`.
 
 You don't have to achieve a perfect score on pylint check, just pass 9.5 points still counted as a successful check.
 
@@ -53,7 +54,7 @@ There is convenient make command for formating the code, but it should be used v
 Not only it could format the code for you, but also could mess up the code, and eventually you should still need
 to check the format manually after refacorting the code with tools. 
 
-To format the code with black and yapf, enter `make format`.
+To format the code with ruff, enter `make format`. To only check the format, enter `make check-format`.
 
 ## Unittest
 Uses `pytest` for unittest. The overall coverage rate should pass 25%, or CI would fail.
@@ -66,9 +67,9 @@ Currently supports two workflows:
 * Publish PyPI package and docker image
 
 ### General Check
-Everytime you push to the master branch, file a pull request, and merge into master branch, will trigger
+Everytime you push to the main branch, file a pull request, and merge into main branch, will trigger
 this action. This will do checks like code format, and unittests by leveraging the above mentioned
-tools. If the check fails, you will not be able to merge the feature branch into master branch.
+tools. If the check fails, you will not be able to merge the feature branch into main branch.
 
 ### Documentation Page Publishing
 We use [github page](https://pages.github.com/) to host our documentation, and is separated as an [independent
@@ -83,7 +84,7 @@ Steps to update the documentation page:
 * Clone **this** repo
 * Create a new branch. **DO NOT UPDATE THE `build_doc` BRANCH DIRECTLY!!**
 * File a pull request
-* Merge into master (by admin)
+* Merge into main (by admin)
 * Merge into `build_doc` branch (by admin)
 * Push to this repo (by admin)
 
