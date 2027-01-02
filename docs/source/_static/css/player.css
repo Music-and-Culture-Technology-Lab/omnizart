@@ -8,6 +8,14 @@
     --muted: #5A6080;
 }
 
+:root.dark {
+    --panel: #0F1224;
+    --line: #2A2F52;
+    --hover: #1D2244;
+    --text: #FFF3DC;
+    --muted: #A9AFD0;
+}
+
 * {
     box-sizing: border-box;
 }
@@ -118,7 +126,7 @@ input:focus-visible {
 }
 
 .toggle:hover {
-    background: #2A3270;
+    opacity: 0.85;
 }
 
 .toggle svg {
@@ -211,17 +219,17 @@ input[type=range]::-moz-range-thumb {
 .playlist-tracks {
     padding-bottom: 0.5rem;
     scrollbar-width: thin;
-    scrollbar-color: #C3C9DC transparent;
+    scrollbar-color: color-mix(in srgb, var(--muted) 40%, var(--panel)) transparent;
 }
 
 .channel-wrapper {
-    --color: #12163A;
+    --color: var(--text);
     border-top: 1px solid var(--line);
     box-sizing: content-box;
 }
 
 .channel-wrapper.original-song {
-    --rest: #B3B9D1;
+    --rest: color-mix(in srgb, var(--muted) 55%, var(--panel));
 }
 
 .channel-wrapper.vocal {
@@ -249,6 +257,10 @@ input[type=range]::-moz-range-thumb {
     background: var(--rest, color-mix(in srgb, var(--color) 40%, var(--panel)));
     /* cut the wave into thin bars */
     mask-image: repeating-linear-gradient(90deg, #000 0 3px, transparent 3px 5px);
+    /* hide the edge, where the background can show through */
+    mask-size: 100% calc(100% - 2px);
+    mask-position: center;
+    mask-repeat: no-repeat;
 }
 
 .channel-progress {

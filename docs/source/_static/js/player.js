@@ -44,7 +44,7 @@ function loadPlayer(tracks) {
         colors: {
             // has to match the background in player.css
             waveOutlineColor: "#FFFFFF",
-            timeColor: "#C3C9DC"
+            timeColor: "#8A91B4"
         },
         controls: {
             show: true,
@@ -59,6 +59,34 @@ function loadPlayer(tracks) {
         if (window.frameElement) {
             window.frameElement.style.height = player.offsetHeight + "px";
         }
+    }
+
+    // The canvases cover the wave with the background color, so they have to change along with it.
+    function setDark(dark) {
+        var color = dark ? "#0F1224" : "#FFFFFF";
+
+        document.documentElement.classList.toggle("dark", dark);
+        playlist.colors.waveOutlineColor = color;
+        document.querySelectorAll(".channel canvas").forEach(function(canvas) {
+            var context = canvas.getContext("2d");
+
+            context.save();
+            context.globalCompositeOperation = "source-in";
+            context.fillStyle = color;
+            context.fillRect(0, 0, canvas.width, canvas.height);
+            context.restore();
+        });
+    }
+
+    // Follow the dark mode of the page around the player.
+    function followPage() {
+        var page = window.parent.document.body;
+        var update = function() {
+            setDark(page.classList.contains("theme-dark"));
+        };
+
+        new MutationObserver(update).observe(page, { attributes: true, attributeFilter: ["class"] });
+        update();
     }
 
     function setPlaying(playing) {
@@ -124,6 +152,7 @@ function loadPlayer(tracks) {
         fitFrame();
     });
 
+    followPage();
     fitFrame();
     playlist.load(tracks.map(function(track) {
         // the name without extras like "(?)" picks the color in player.css
