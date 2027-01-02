@@ -62,7 +62,7 @@ html_theme = 'press'
 # so a file named 'default.css' will overwrite the builtin 'default.css'.
 html_static_path = ['_static']
 
-html_css_files = ['css/custom.css', 'css/waveform-list.css']
+html_css_files = ['css/custom.css', 'css/waveform-list.css', 'css/omnizart.css']
 
 source_suffix = ['.py', '.rst']
 master_doc = 'index'

@@ -10,3 +10,11 @@
     {%- endif %}
   {%- endfor %}
 {%- endblock %}
+
+{# The Omnizart style is light only. Without the script, the theme follows the dark mode of the system.
+   The icon is set here because the theme gets the path of html_favicon wrong on pages in subfolders. #}
+{%- block extrahead %}
+  <link rel="icon" href="{{ pathto('_static/omnizart.ico', 1) }}" />
+  <script>localStorage.setItem("darkmode", "off");</script>
+  {{ super() }}
+{%- endblock %}
