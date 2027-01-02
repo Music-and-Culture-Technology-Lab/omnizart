@@ -1,0 +1,12 @@
+{% extends "!layout.html" %}
+
+{# sphinx-press-theme 0.9.1 passes style sheet objects to pathto(), which crashes with Sphinx 9. #}
+{%- block css %}
+  {%- for css in css_files %}
+    {%- if css|attr("filename") %}
+      {{ css_tag(css) }}
+    {%- else %}
+      <link rel="stylesheet" href="{{ pathto(css, 1) }}" type="text/css" />
+    {%- endif %}
+  {%- endfor %}
+{%- endblock %}
