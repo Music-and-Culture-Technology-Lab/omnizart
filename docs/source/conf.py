@@ -64,5 +64,7 @@ html_static_path = ['_static']
 
 html_css_files = ['css/custom.css', 'css/waveform-list.css', 'css/omnizart.css']
 
+html_js_files = ['js/demo.js']
+
 source_suffix = ['.py', '.rst']
 master_doc = 'index'

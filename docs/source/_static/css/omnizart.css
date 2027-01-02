@@ -305,3 +305,22 @@ p.rubric {
 .content figure {
     margin: 3rem 0;
 }
+
+/* demo players, which are loaded once opened */
+details.demo {
+    margin: 1rem 0 2rem;
+}
+
+details.demo summary {
+    width: fit-content;
+    padding: 0.5rem 1rem;
+    border-radius: 6px;
+    background: var(--btn);
+    color: var(--btn-text);
+    cursor: pointer;
+}
+
+details.demo iframe {
+    width: 100%;
+    margin-top: 1rem;
+}
