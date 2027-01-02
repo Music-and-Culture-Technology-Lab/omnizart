@@ -68,7 +68,8 @@ def load_feature(feat_path, label):
         both_chroma = np.concatenate([chroma1, chroma2]).astype(np.float32)
 
         filtered_label = label[(label["onset"] <= onset) & (label["end"] > onset)]
-        chord = filtered_label["chord"][0]
+        # Some songs have a few frames that are not covered by any label, mostly after the last one.
+        chord = filtered_label["chord"][0] if len(filtered_label) > 0 else "N"
         root = chord.split(":")[0]
         if "b" in root:
             root, quality = chord.split(":")

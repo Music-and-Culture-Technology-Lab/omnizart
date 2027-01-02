@@ -13,14 +13,16 @@ Complete information of supported datasets are as following:
 +-----------+--------------+-----------+--------------+
 | MusicNet  | O            | MIR-1K    | O            |
 +-----------+--------------+-----------+--------------+
-| Maestro   | O            | CMedia    |              |
+| Maestro   | O            | CMedia    | X            |
 +-----------+--------------+-----------+--------------+
 | Pop       |              | Tonas     |              |
 +-----------+--------------+-----------+--------------+
-| Ext-Su    | O            | MedleyDB  |              |
+| Ext-Su    | X            | MedleyDB  |              |
 +-----------+--------------+-----------+--------------+
 | BillBoard | O            |           |              |
 +-----------+--------------+-----------+--------------+
+
+Datasets marked with X were downloadable before, but their sources no longer exist.
 
 """
 
@@ -37,7 +39,7 @@ import numpy as np
 from omnizart.io import load_yaml
 from omnizart.base import Label
 from omnizart.utils import ensure_path_exists, get_logger
-from omnizart.remote import download_large_file_from_google_drive
+from omnizart.remote import DownloadError, download_large_file_from_google_drive
 
 
 logger = get_logger("Constant Datasets")
@@ -57,8 +59,14 @@ class BaseStructure:
     the necessary attributes and methods are overriden.
     """
 
-    #: The URL for downloading the dataset.
+    #: The URL for downloading the dataset. None if it can't be downloaded.
     url = None
+
+    #: The web page of the download source, for downloading the dataset manually.
+    page_url = None
+
+    #: The extension of the file behind the download URL.
+    archive_ext = ".zip"
 
     #: The extension of ground-truth files (e.g. .mid, .csv).
     label_ext = None
@@ -157,8 +165,8 @@ class BaseStructure:
     def download(cls, save_path="./"):
         """Download the dataset.
 
-        After download the compressed (zipped) dataset file, the function will automatically
-        decompress it and delete the original zipped file.
+        After download the compressed (zip or tar) dataset file, the function will automatically
+        decompress it and delete the original compressed file.
 
         You can apply some post process after download by overriding the function ``_post_download``.
         The _post_download function receives a single ``dataset_path`` as the parameter,
@@ -166,12 +174,14 @@ class BaseStructure:
         or filter out some files.
         """
         ensure_path_exists(save_path)
-        save_name = cls.__name__.replace("Structure", "") + ".zip"
+        save_name = cls.__name__.replace("Structure", "") + cls.archive_ext
         dataset_path, unzip_done = download_large_file_from_google_drive(
             cls.url, save_path=save_path, save_name=save_name, unzip=True
         )
-        if unzip_done:
-            os.remove(save_name)
+        if not unzip_done:
+            # Most likely a web page, e.g. asking to sign in.
+            raise DownloadError(f"The downloaded file is not a dataset archive: {dataset_path}")
+        os.remove(jpath(save_path, save_name))
         cls._post_download(dataset_path=dataset_path)
 
     @classmethod
@@ -247,7 +257,13 @@ class MusicNetStructure(BaseStructure):
     """Structure of MusicNet dataset"""
 
     #: Dataset URL
-    url = "https://homes.cs.washington.edu/~thickstn/media/musicnet.tar.gz"
+    url = "https://zenodo.org/records/5120004/files/musicnet.tar.gz?download=1"
+
+    #: Official download page, published by the authors of the dataset.
+    page_url = "https://zenodo.org/records/5120004"
+
+    #: Extension of the downloaded file
+    archive_ext = ".tar.gz"
 
     #: Label extension
     label_ext = ".csv"
@@ -303,6 +319,9 @@ class MaestroStructure(BaseStructure):
     #: Dataset URL
     url = "https://storage.googleapis.com/magentadata/datasets/maestro/v2.0.0/maestro-v2.0.0.zip"
 
+    #: Official download page
+    page_url = "https://magenta.tensorflow.org/datasets/maestro"
+
     #: Label extension
     label_ext = ".midi"
 
@@ -355,8 +374,8 @@ class PopStructure(BaseStructure):
 class ExtSuStructure(BaseStructure):
     """Structure of Extended-Su dataset"""
 
-    #: Dataset URL
-    url = "https://drive.google.com/uc?export=download&id=1Miw9G2O1Y8g253RQ2uQ4udM5XMKB-9p8"
+    #: The dataset is no longer available.
+    url = None
 
     #: Label extension
     label_ext = ".mid"
@@ -410,10 +429,10 @@ class McGillBillBoard(BaseStructure):
     """Constant settings of McGill BillBoard dataset."""
 
     #: Path to the feature folder relative to dataset
-    feature_folder = "./McGill-Billboard-Features"
+    feature_folder = "./billboard-2.0-chordino"
 
     #: Path to the label folder relative to dataset
-    label_folder = "./McGill-Billboard-MIREX"
+    label_folder = "./billboard-2.0.1-mirex"
 
     #: Name of feature files
     feature_file_name = "bothchroma.csv"
@@ -428,10 +447,13 @@ class McGillBillBoard(BaseStructure):
     train_test_split_id = 1000
 
     #: Dataset URL
-    url = "https://drive.google.com/uc?export=download&id=1_K_Fof4zt1IQvs1aDmf-5wY0wHqgcPlC"
+    url = "https://drive.google.com/uc?export=download&id=1A5VsFzl-KHEHmM9hWYCEeqH2KjGzluJg"
 
-    #: File IDs to be ignored
-    ignore_ids = [353, 634, 1106]
+    #: Official project page
+    page_url = "https://ddmal.ca/research/The_McGill_Billboard_Project_(Chord_Analysis_Dataset)/"
+
+    #: File IDs to be ignored. The official label of 974 has wrong timestamps.
+    ignore_ids = [353, 634, 974, 1106]
 
     @classmethod
     def _get_train_test_split_ids(cls, dataset_path):
@@ -525,15 +547,21 @@ class McGillBillBoard(BaseStructure):
 class BeethovenSonatasStructure(BaseStructure):
     """Constant settings of BPS-FH dataset"""
 
-    #: Hosted dataset download url.
-    url = "https://drive.google.com/uc?export=download&id=1nYq2FB5LQfYJoXyYZl3XcklpJkCOnwhV"
+    #: Download url of the author's repository. The dataset is in the folder ``BPS_FH_Dataset``.
+    url = "https://github.com/Tsung-Ping/functional-harmony/archive/refs/heads/master.zip"
+
+    #: Repository of the author
+    page_url = "https://github.com/Tsung-Ping/functional-harmony"
 
 
 class MIR1KStructure(BaseStructure):
     """Constant settings of MIR-1K dataset."""
 
-    #: Download url of MIR-1K dataset
-    url = "http://mirlab.org/dataset/public/MIR-1K.zip"
+    #: Download url of MIR-1K dataset. This is an unofficial copy, since the official one is offline.
+    url = "https://huggingface.co/datasets/AnhP/Mir-1k-use-DJCM-training/resolve/main/MIR-1K.zip"
+
+    #: Web page of the unofficial copy
+    page_url = "https://huggingface.co/datasets/AnhP/Mir-1k-use-DJCM-training"
 
     #: Label extension
     label_ext = ".pv"
@@ -599,8 +627,8 @@ class MIR1KStructure(BaseStructure):
 class CMediaStructure(BaseStructure):
     """Constant settings of CMedia dataset."""
 
-    #: Official download url provided by MIREX.
-    url = "https://drive.google.com/uc?export=download&id=15b298vSP9cPP8qARQwa2X_0dbzl6_Eu7"
+    #: The dataset is no longer available.
+    url = None
 
     #: Label extension
     label_ext = ".csv"

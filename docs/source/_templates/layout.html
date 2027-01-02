@@ -1,0 +1,26 @@
+{% extends "!layout.html" %}
+
+{# sphinx-press-theme 0.9.1 passes style sheet objects to pathto(), which crashes with Sphinx 9. #}
+{%- block css %}
+  {%- for css in css_files %}
+    {%- if css|attr("filename") %}
+      {{ css_tag(css) }}
+    {%- else %}
+      <link rel="stylesheet" href="{{ pathto(css, 1) }}" type="text/css" />
+    {%- endif %}
+  {%- endfor %}
+{%- endblock %}
+
+{# The theme only sets the dark mode once the page is loaded. The script sets it right away, so dark pages
+   don't flash white. The icon is set here because the theme gets the path of html_favicon wrong on pages in subfolders. #}
+{%- block extrahead %}
+  <link rel="icon" href="{{ pathto('_static/omnizart.ico', 1) }}" />
+  <script>
+    (function() {
+      var mode = localStorage.getItem("darkmode") || "auto";
+      var dark = mode === "on" || (mode === "auto" && matchMedia("(prefers-color-scheme: dark)").matches);
+      document.documentElement.classList.toggle("starts-dark", dark);
+    })();
+  </script>
+  {{ super() }}
+{%- endblock %}

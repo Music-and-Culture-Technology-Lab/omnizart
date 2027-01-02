@@ -98,7 +98,8 @@ The supported datasets for feature processing are application-dependent, summari
 +-------------+-------+------+-------+------+-------+---------------+------+
 
 Before running the commands below, make sure to download the corresponding datasets first.
-This can be easily done in :ref:`Download Datasets`.
+This can be easily done in :ref:`Download Datasets`. Ext-Su is no longer available for download,
+so it only works if you already have a copy.
 
 .. code-block:: bash
 
@@ -133,12 +134,22 @@ This sub-command belongs to the utility, used to download the datasets for train
 Current supported datasets are:
 
 * `Maestro <https://magenta.tensorflow.org/datasets/maestro>`_ - MIDI and Audio Edited for Synchronous TRacks and Organization dataset.
-* `MusicNet <https://homes.cs.washington.edu/~thickstn/musicnet.html>`_ - MusicNet dataset with a collection of 330 freely-licensed classical music recordings.
-* `McGill <https://ddmal.music.mcgill.ca/research/The_McGill_Billboard_Project_(Chord_Analysis_Dataset)/>`_ - McGill BillBoard dataset.
-* `BPS-FH <https://github.com/Tsung-Ping/functional-harmony>`_ - Beethoven Piano Sonata with Function Harmony dataset.
+* `MusicNet <https://zenodo.org/records/5120004>`_ - MusicNet dataset with a collection of 330 freely-licensed classical music recordings.
+* `McGill <https://ddmal.ca/research/The_McGill_Billboard_Project_(Chord_Analysis_Dataset)/>`_ - McGill BillBoard dataset.
+* `BPS-FH <https://github.com/Tsung-Ping/functional-harmony>`_ - Beethoven Piano Sonata with Function Harmony dataset. Downloads the whole repository of the author, with the dataset in the folder ``BPS_FH_Dataset``.
+* `MIR1K <https://huggingface.co/datasets/AnhP/Mir-1k-use-DJCM-training>`_ - MIR-1K dataset with 1000 short clips of Mandarin pop songs. This is an unofficial copy, since the official download is offline.
+
+The following datasets are no longer available, and the command only shows an error message for them:
+
 * Ext-Su - Extended Su dataset.
-* `MIR-1K <https://sites.google.com/site/unvoicedsoundseparation/mir-1k>`_ - 1000 short clips of Mandarin pop songs.
-* `MedleyDB <http://medleydb.weebly.com/>`_ - 122 multitracks.
+* CMedia - Dataset of the MIREX 2020 singing transcription task.
+
+`MedleyDB <http://medleydb.weebly.com/>`_ (122 multitracks) is not supported by this command.
+Please get it from its website.
+
+The downloaded file is extracted automatically and then removed. If the source requires signing in
+or another verification, the command shows the link to the download page and quits. Please download
+and extract the dataset manually in this case.
 
 Example usage:
 
@@ -147,8 +158,8 @@ Example usage:
    # Download the MAESTRO dataset and output to the */data* folder.
    omnizart download-dataset Maestro --output /data
 
-   # Download the MusicNet dataset and unzip the dataset after download.
-   omnizart download-dataset MusicNet --unzip
+   # Download the MusicNet dataset to the current folder.
+   omnizart download-dataset MusicNet
 
    # To see a complete list of available datasets, execute the following command
    omnizart download-dataset --help

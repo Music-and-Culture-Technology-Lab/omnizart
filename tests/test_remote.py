@@ -104,3 +104,16 @@ def test_non_google_drive_file_is_fetched_once(server, tmp_path):
     remote.download_large_file_from_google_drive(server.url, save_path=str(tmp_path), save_name="out")
     assert (tmp_path / "out").read_bytes() == CONTENT
     assert server.requests == 1
+
+
+def test_google_drive_warning_page():
+    page = """
+    <html><head><title>Google Drive - Virus scan warning</title></head><body>
+    <form id="download-form" action="https://drive.usercontent.google.com/download" method="get">
+    <input type="submit" id="uc-download-link" value="Download anyway"/>
+    <input type="hidden" name="id" value="some_id"><input type="hidden" name="export" value="download">
+    <input type="hidden" name="confirm" value="t"><input type="hidden" name="uuid" value="12-ab"></form></body></html>
+    """
+    expected = "https://drive.usercontent.google.com/download?id=some_id&export=download&confirm=t&uuid=12-ab"
+    assert remote._parse_confirmed_url(page) == expected
+    assert remote._parse_confirmed_url("<html><body>Too many users have viewed this file</body></html>") is None
