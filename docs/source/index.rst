@@ -7,7 +7,7 @@
 OMNIZART: MUSIC TRANSCRIPTION MADE EASY
 =======================================
 
-.. figure:: ../../figures/features2.png
+.. figure:: ../../figures/features3.png
    :align: center
 
 
