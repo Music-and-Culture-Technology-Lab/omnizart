@@ -1,0 +1,356 @@
+/* The player of the demo page, in the colors of the front page image. */
+
+:root {
+    --panel: #FFFFFF;
+    --line: #E4E7F0;
+    --hover: #F1F3F9;
+    --text: #12163A;
+    --muted: #5A6080;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font: 14px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+    color: var(--text);
+}
+
+.player {
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--panel);
+}
+
+/* loading */
+.status {
+    display: none;
+}
+
+.loading .status {
+    display: block;
+    padding: 1.5rem;
+}
+
+.loading .toolbar,
+.loading .tracks {
+    display: none;
+}
+
+progress {
+    display: block;
+    width: 100%;
+    height: 6px;
+    margin-top: 0.8rem;
+    border: 0;
+    border-radius: 3px;
+    overflow: hidden;
+    appearance: none;
+    background: var(--line);
+}
+
+progress::-webkit-progress-bar {
+    background: var(--line);
+}
+
+progress::-webkit-progress-value {
+    background: #F2497B;
+}
+
+progress::-moz-progress-bar {
+    background: #F2497B;
+}
+
+.failed progress {
+    display: none;
+}
+
+/* toolbar */
+.toolbar {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.9rem 1rem;
+    border-bottom: 1px solid var(--line);
+}
+
+svg {
+    display: block;
+    width: 20px;
+    height: 20px;
+    fill: currentColor;
+}
+
+button {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+}
+
+button:hover {
+    background: var(--hover);
+    color: var(--text);
+}
+
+button:focus-visible,
+input:focus-visible {
+    outline: 2px solid #3D8EF0;
+    outline-offset: 2px;
+}
+
+.toggle,
+.toggle:hover {
+    width: 44px;
+    height: 44px;
+    background: var(--text);
+    color: var(--panel);
+}
+
+.toggle:hover {
+    background: #2A3270;
+}
+
+.toggle svg {
+    width: 24px;
+    height: 24px;
+}
+
+.toggle svg:last-child,
+.playing .toggle svg:first-child {
+    display: none;
+}
+
+.playing .toggle svg:last-child {
+    display: block;
+}
+
+.toolbar .time {
+    margin: 0 auto 0 0.5rem;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.toolbar .time b {
+    color: var(--text);
+}
+
+.volume {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--muted);
+}
+
+.volume input {
+    width: 90px;
+}
+
+/* sliders */
+input[type=range] {
+    --color: var(--text);
+    height: 16px;
+    margin: 0;
+    appearance: none;
+    background: transparent;
+    cursor: pointer;
+}
+
+input[type=range]::-webkit-slider-runnable-track {
+    height: 4px;
+    border-radius: 2px;
+    background: var(--line);
+}
+
+input[type=range]::-moz-range-track {
+    height: 4px;
+    border-radius: 2px;
+    background: var(--line);
+}
+
+input[type=range]::-webkit-slider-thumb {
+    width: 12px;
+    height: 12px;
+    margin-top: -4px;
+    appearance: none;
+    border-radius: 50%;
+    background: var(--color);
+}
+
+input[type=range]::-moz-range-thumb {
+    width: 12px;
+    height: 12px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--color);
+}
+
+/* time scale */
+.playlist-time-scale {
+    height: 30px;
+}
+
+.playlist-time-scale .time {
+    padding-left: 4px;
+    font-size: 11px;
+    color: var(--muted);
+}
+
+/* tracks */
+.playlist-tracks {
+    padding-bottom: 0.5rem;
+    scrollbar-width: thin;
+    scrollbar-color: #C3C9DC transparent;
+}
+
+.channel-wrapper {
+    --color: #12163A;
+    border-top: 1px solid var(--line);
+    box-sizing: content-box;
+}
+
+.channel-wrapper.original-song {
+    --rest: #B3B9D1;
+}
+
+.channel-wrapper.vocal {
+    --color: #9A6CF2;
+}
+
+.channel-wrapper.vocal-contour {
+    --color: #F2497B;
+}
+
+.channel-wrapper.chord {
+    --color: #1FBF9C;
+}
+
+.channel-wrapper.drum {
+    --color: #3D8EF0;
+}
+
+.channel-wrapper.piano {
+    --color: #F5A314;
+}
+
+/* The canvas covers everything but the wave, so the background is the color of the wave. */
+.channel {
+    background: var(--rest, color-mix(in srgb, var(--color) 40%, var(--panel)));
+    /* cut the wave into thin bars */
+    mask-image: repeating-linear-gradient(90deg, #000 0 3px, transparent 3px 5px);
+}
+
+.channel-progress {
+    background: var(--color);
+}
+
+.cursor {
+    background: var(--text);
+}
+
+.selection.point {
+    background: transparent;
+}
+
+.selection.segment {
+    background: rgba(18, 22, 58, 0.1);
+}
+
+.playlist-overlay {
+    cursor: pointer;
+}
+
+.channel-wrapper.silent .channel {
+    opacity: 0.3;
+}
+
+/* track controls */
+.controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-content: center;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0 1rem;
+    background: var(--panel);
+}
+
+.controls header {
+    width: 100%;
+    overflow: hidden;
+    font-weight: 600;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.controls header::before {
+    content: "";
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    margin-right: 0.5rem;
+    border-radius: 50%;
+    background: var(--color);
+}
+
+.controls .btn-group {
+    display: flex;
+    gap: 4px;
+}
+
+.controls .btn {
+    padding: 2px 6px;
+    border-radius: 5px;
+    background: var(--hover);
+    color: var(--muted);
+    font-size: 11px;
+    cursor: pointer;
+    user-select: none;
+}
+
+.controls .btn:hover {
+    color: var(--text);
+}
+
+.controls .btn.active {
+    background: color-mix(in srgb, var(--color) 20%, var(--panel));
+    box-shadow: inset 0 0 0 1px var(--color);
+    color: var(--text);
+}
+
+.controls label {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+}
+
+.controls input[type=range] {
+    --color: inherit;
+    width: 100%;
+    min-width: 0;
+}
+
+@media (max-width: 599px) {
+    .volume {
+        display: none;
+    }
+
+    .controls {
+        padding: 0 0.6rem;
+    }
+
+    .controls label {
+        display: none;
+    }
+}

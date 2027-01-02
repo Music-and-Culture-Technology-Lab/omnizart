@@ -9,7 +9,7 @@ Demonstration
 
     <details class="demo">
       <summary>Listen (3 tracks, 7 MB)</summary>
-      <iframe data-src="_static/demo-collage.html" style="border: none; height: 500px;"></iframe>
+      <iframe data-src="_static/demo-collage.html" style="border: none; height: 100px;"></iframe>
     </details>
 
 
@@ -20,7 +20,7 @@ Last Stardust Piano Ver. - Animenz
 
     <details class="demo">
       <summary>Listen (4 tracks, 16 MB)</summary>
-      <iframe data-src="_static/demo-stardust.html" style="border: none; height: 500px;"></iframe>
+      <iframe data-src="_static/demo-stardust.html" style="border: none; height: 100px;"></iframe>
     </details>
 
 
@@ -32,7 +32,7 @@ A pure instrumental piece.
 
     <details class="demo">
       <summary>Listen (3 tracks, 3 MB)</summary>
-      <iframe data-src="_static/demo-surrealist.html" style="border: none; height: 500px;"></iframe>
+      <iframe data-src="_static/demo-surrealist.html" style="border: none; height: 100px;"></iframe>
     </details>
 
 
@@ -43,7 +43,7 @@ Question Everything - Dreamshade
 
     <details class="demo">
       <summary>Listen (5 tracks, 9 MB)</summary>
-      <iframe data-src="_static/demo-dreamshade.html" style="border: none; height: 700px;"></iframe>
+      <iframe data-src="_static/demo-dreamshade.html" style="border: none; height: 100px;"></iframe>
     </details>
 
 
@@ -54,5 +54,5 @@ Cosmo Funk - Snail's House
 
     <details class="demo">
       <summary>Listen (6 tracks, 15 MB)</summary>
-      <iframe data-src="_static/demo-cosmo.html" style="border: none; height: 800px;"></iframe>
+      <iframe data-src="_static/demo-cosmo.html" style="border: none; height: 100px;"></iframe>
     </details>
