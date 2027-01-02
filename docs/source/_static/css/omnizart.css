@@ -32,6 +32,36 @@
     --c-name: #8CC4FF;
 }
 
+/* dark mode: the theme puts the class on the body, "starts-dark" is from _templates/layout.html */
+html:has(body.theme-dark),
+html.starts-dark:not(:has(body.theme-light)) {
+    --page: #0F1224;
+    --text: #C9CDE3;
+    --heading: #FFF3DC;
+    --link: #8CB4FF;
+    --line: #2A2F52;
+    --tint: #171B36;
+    --side: #0F1224;
+    --side-line: #2A2F52;
+    --side-head: #FFF3DC;
+    --side-text: #A9AFD0;
+    --side-active: #8CB4FF;
+    --field: #171B36;
+    --field-line: #3A4070;
+    --btn: #2E3567;
+    --btn-text: #FFF3DC;
+    --inline: #B9CBFF;
+    --inline-bg: #1D2244;
+    --code: #171B36;
+}
+
+html:has(body.theme-dark) .light-only,
+html.starts-dark:not(:has(body.theme-light)) .light-only,
+html:not(.starts-dark):not(:has(body.theme-dark)) .dark-only,
+html:has(body.theme-light) .dark-only {
+    display: none;
+}
+
 html,
 body {
     background: var(--page);
@@ -52,6 +82,7 @@ h5 {
 
 h2,
 hr,
+.page-nav .inner,
 .toctree-wrapper .caption {
     border-color: var(--line);
 }
@@ -268,12 +299,12 @@ a:hover {
 signatures,
 notes */
 tr,
-td,
-th {
+.content th,
+.content td {
     border-color: var(--line);
 }
 
-tr:nth-child(2n) {
+.content tr:nth-child(2n) {
     background: var(--tint);
 }
 
@@ -284,21 +315,53 @@ p.rubric {
     color: var(--heading);
 }
 
-.admonition.note,
-.admonition.tip,
-.admonition.hint,
-.admonition.important {
+.content .admonition {
     background: var(--tint);
     border-color: var(--accent);
+    color: var(--text);
+}
+
+.content .admonition.warning,
+.content .admonition.caution,
+.content .admonition.attention,
+.content .admonition.danger,
+.content .admonition.error {
+    border-color: #FFB938;
 }
 
 .content .highlighted {
     background: #FFE3A3;
+    color: #12163A;
 }
 
-/* light only, see _templates/layout.html */
+/* light, auto, and dark mode */
 .darkmode-switch {
-    display: none;
+    gap: 2px;
+    height: auto;
+    padding: 3px;
+    border: 1px solid var(--line);
+    border-radius: 99px;
+    background: var(--page);
+}
+
+.darkmode-switch .item,
+.darkmode-switch .item:first-child {
+    padding: 6px;
+    border: 0;
+    border-radius: 50%;
+}
+
+.darkmode-switch .item .icon {
+    display: block;
+    fill: var(--side-text);
+}
+
+.darkmode-switch .item.active {
+    background: var(--btn);
+}
+
+.darkmode-switch .item.active .icon {
+    fill: var(--btn-text);
 }
 
 /* room between the front page image and the text around it */

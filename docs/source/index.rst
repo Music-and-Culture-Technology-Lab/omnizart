@@ -9,6 +9,11 @@ OMNIZART: MUSIC TRANSCRIPTION MADE EASY
 
 .. figure:: ../../figures/features3.png
    :align: center
+   :figclass: light-only
+
+.. figure:: ../../figures/features3-dark.png
+   :align: center
+   :figclass: dark-only
 
 
 Omnizart is a Python library and a streamlined solution for automatic music transcription.

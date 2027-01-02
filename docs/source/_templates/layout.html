@@ -11,10 +11,16 @@
   {%- endfor %}
 {%- endblock %}
 
-{# The Omnizart style is light only. Without the script, the theme follows the dark mode of the system.
-   The icon is set here because the theme gets the path of html_favicon wrong on pages in subfolders. #}
+{# The theme only sets the dark mode once the page is loaded. The script sets it right away, so dark pages
+   don't flash white. The icon is set here because the theme gets the path of html_favicon wrong on pages in subfolders. #}
 {%- block extrahead %}
   <link rel="icon" href="{{ pathto('_static/omnizart.ico', 1) }}" />
-  <script>localStorage.setItem("darkmode", "off");</script>
+  <script>
+    (function() {
+      var mode = localStorage.getItem("darkmode") || "auto";
+      var dark = mode === "on" || (mode === "auto" && matchMedia("(prefers-color-scheme: dark)").matches);
+      document.documentElement.classList.toggle("starts-dark", dark);
+    })();
+  </script>
   {{ super() }}
 {%- endblock %}
